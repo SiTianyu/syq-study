@@ -1,0 +1,25 @@
+{
+  "name": "syq-study",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Chinese language learning tool for primary school kids — iPad-first, NAS-backed",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "packageManager": "pnpm@9.12.3",
+  "scripts": {
+    "api:dev": "pnpm --filter @syq/api dev",
+    "api:build": "pnpm --filter @syq/api build",
+    "api:test": "pnpm --filter @syq/api test",
+    "mobile:start": "pnpm --filter @syq/mobile start",
+    "mobile:ios": "pnpm --filter @syq/mobile ios",
+    "shared:build": "pnpm --filter @syq/shared build",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3"
+  }
+}

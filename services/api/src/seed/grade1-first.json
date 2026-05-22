@@ -1,0 +1,67 @@
+{
+  "grade": 1,
+  "term": "first",
+  "units": [
+    {
+      "unit": 1,
+      "title": "识字一",
+      "chars": [
+        { "char": "天", "pinyin": "tiān", "words": ["天空", "今天", "天气", "蓝天"] },
+        { "char": "地", "pinyin": "dì", "words": ["大地", "土地", "地方"] },
+        { "char": "人", "pinyin": "rén", "words": ["大人", "小人", "人民"] },
+        { "char": "你", "pinyin": "nǐ", "words": ["你好", "你们"] },
+        { "char": "我", "pinyin": "wǒ", "words": ["我们", "我家"] },
+        { "char": "他", "pinyin": "tā", "words": ["他们", "他家"] },
+        { "char": "一", "pinyin": "yī", "words": ["一个", "一二", "一年"] },
+        { "char": "二", "pinyin": "èr", "words": ["二月", "二人"] },
+        { "char": "三", "pinyin": "sān", "words": ["三月", "三人"] },
+        { "char": "四", "pinyin": "sì", "words": ["四月", "四方"] },
+        { "char": "五", "pinyin": "wǔ", "words": ["五月", "五人"] },
+        { "char": "上", "pinyin": "shàng", "words": ["上面", "早上", "上学"] },
+        { "char": "下", "pinyin": "xià", "words": ["下面", "下午", "下雨"] }
+      ]
+    },
+    {
+      "unit": 2,
+      "title": "识字二（口耳目）",
+      "chars": [
+        { "char": "口", "pinyin": "kǒu", "words": ["开口", "口水", "门口"] },
+        { "char": "耳", "pinyin": "ěr", "words": ["耳朵", "木耳"] },
+        { "char": "目", "pinyin": "mù", "words": ["目光", "目的"] },
+        { "char": "手", "pinyin": "shǒu", "words": ["手心", "小手", "手工"] },
+        { "char": "足", "pinyin": "zú", "words": ["足球", "手足"] },
+        { "char": "站", "pinyin": "zhàn", "words": ["站立", "车站"] },
+        { "char": "坐", "pinyin": "zuò", "words": ["坐下", "请坐"] },
+        { "char": "日", "pinyin": "rì", "words": ["日月", "日子", "今日"] },
+        { "char": "月", "pinyin": "yuè", "words": ["月亮", "月光", "明月"] },
+        { "char": "水", "pinyin": "shuǐ", "words": ["水果", "口水", "开水"] },
+        { "char": "火", "pinyin": "huǒ", "words": ["火车", "大火"] },
+        { "char": "山", "pinyin": "shān", "words": ["大山", "山水", "火山"] },
+        { "char": "石", "pinyin": "shí", "words": ["石头", "石子"] },
+        { "char": "田", "pinyin": "tián", "words": ["田地", "水田"] },
+        { "char": "土", "pinyin": "tǔ", "words": ["土地", "黄土"] }
+      ]
+    },
+    {
+      "unit": 3,
+      "title": "识字三（对韵歌）",
+      "chars": [
+        { "char": "六", "pinyin": "liù", "words": ["六月", "六个"] },
+        { "char": "七", "pinyin": "qī", "words": ["七月", "七个"] },
+        { "char": "八", "pinyin": "bā", "words": ["八月", "八个"] },
+        { "char": "九", "pinyin": "jiǔ", "words": ["九月", "九个"] },
+        { "char": "十", "pinyin": "shí", "words": ["十月", "十个"] },
+        { "char": "云", "pinyin": "yún", "words": ["白云", "云海"] },
+        { "char": "雨", "pinyin": "yǔ", "words": ["下雨", "大雨", "雨水"] },
+        { "char": "风", "pinyin": "fēng", "words": ["大风", "风雨", "风车"] },
+        { "char": "花", "pinyin": "huā", "words": ["花儿", "雪花", "花朵"] },
+        { "char": "鸟", "pinyin": "niǎo", "words": ["小鸟", "鸟儿", "飞鸟"] },
+        { "char": "虫", "pinyin": "chóng", "words": ["小虫", "虫子"] },
+        { "char": "白", "pinyin": "bái", "words": ["白天", "白云", "明白"] },
+        { "char": "黑", "pinyin": "hēi", "words": ["黑夜", "黑色"] },
+        { "char": "大", "pinyin": "dà", "words": ["大人", "大山", "大地"] },
+        { "char": "小", "pinyin": "xiǎo", "words": ["小心", "小人", "小手"] }
+      ]
+    }
+  ]
+}

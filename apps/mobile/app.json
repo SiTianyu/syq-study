@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "syq study",
+    "slug": "syq-study",
+    "version": "0.0.1",
+    "orientation": "default",
+    "scheme": "syq",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.sitianyu.syqstudy"
+    },
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/.expo
+**/ios
+**/android
+**/.git
+**/.DS_Store
+**/data
+**/logs
+**/*.db
+**/.env
+**/.env.local
+**/coverage
+apps/mobile
