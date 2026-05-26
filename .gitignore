@@ -51,3 +51,10 @@ coverage/
 
 # misc
 *.pid
+
+syq-api.tar
+*.local.json
+
+# local-only configs (per-machine; do not commit)
+.buildkitd.toml
+.mcp.json

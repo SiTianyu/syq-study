@@ -1,0 +1,126 @@
+{
+  "grade": 1,
+  "term": "second",
+  "units": [
+    {
+      "unit": 1,
+      "title": "识字一（春夏秋冬）",
+      "chars": [
+        { "char": "春", "pinyin": "chūn", "words": ["春天", "春风", "春雨"] },
+        { "char": "夏", "pinyin": "xià", "words": ["夏天", "夏日"] },
+        { "char": "秋", "pinyin": "qiū", "words": ["秋天", "秋风"] },
+        { "char": "冬", "pinyin": "dōng", "words": ["冬天", "冬雪"] },
+        { "char": "雪", "pinyin": "xuě", "words": ["雪花", "大雪", "白雪"] },
+        { "char": "飞", "pinyin": "fēi", "words": ["飞鸟", "飞机"] },
+        { "char": "池", "pinyin": "chí", "words": ["水池", "池塘"] },
+        { "char": "入", "pinyin": "rù", "words": ["入口", "进入"] }
+      ]
+    },
+    {
+      "unit": 2,
+      "title": "识字二（姓氏歌）",
+      "chars": [
+        { "char": "姓", "pinyin": "xìng", "words": ["姓名", "百姓"] },
+        { "char": "什", "pinyin": "shén", "words": ["什么"] },
+        { "char": "么", "pinyin": "me", "words": ["什么", "怎么", "那么"] },
+        { "char": "双", "pinyin": "shuāng", "words": ["双手", "一双"] },
+        { "char": "国", "pinyin": "guó", "words": ["中国", "国家"] },
+        { "char": "王", "pinyin": "wáng", "words": ["国王", "大王"] },
+        { "char": "方", "pinyin": "fāng", "words": ["方向", "地方", "大方"] },
+        { "char": "名", "pinyin": "míng", "words": ["名字", "有名"] }
+      ]
+    },
+    {
+      "unit": 3,
+      "title": "识字三（小青蛙·猜字谜）",
+      "chars": [
+        { "char": "青", "pinyin": "qīng", "words": ["青草", "青山", "青年"] },
+        { "char": "清", "pinyin": "qīng", "words": ["清水", "清明"] },
+        { "char": "晴", "pinyin": "qíng", "words": ["晴天", "晴朗"] },
+        { "char": "睛", "pinyin": "jīng", "words": ["眼睛"] },
+        { "char": "眼", "pinyin": "yǎn", "words": ["眼睛", "眼泪"] },
+        { "char": "请", "pinyin": "qǐng", "words": ["请坐", "请问"] },
+        { "char": "生", "pinyin": "shēng", "words": ["生日", "学生", "出生"] },
+        { "char": "字", "pinyin": "zì", "words": ["写字", "名字", "汉字"] },
+        { "char": "左", "pinyin": "zuǒ", "words": ["左右", "左手", "左边"] },
+        { "char": "右", "pinyin": "yòu", "words": ["左右", "右手", "右边"] },
+        { "char": "红", "pinyin": "hóng", "words": ["红色", "红花"] },
+        { "char": "时", "pinyin": "shí", "words": ["时间", "时光"] }
+      ]
+    },
+    {
+      "unit": 4,
+      "title": "课文一（吃水不忘挖井人·我多想去看看）",
+      "chars": [
+        { "char": "吃", "pinyin": "chī", "words": ["吃饭", "好吃"] },
+        { "char": "叫", "pinyin": "jiào", "words": ["叫声", "大叫"] },
+        { "char": "主", "pinyin": "zhǔ", "words": ["主人", "主要"] },
+        { "char": "江", "pinyin": "jiāng", "words": ["江水", "长江"] },
+        { "char": "住", "pinyin": "zhù", "words": ["住家", "住下"] },
+        { "char": "没", "pinyin": "méi", "words": ["没有"] },
+        { "char": "以", "pinyin": "yǐ", "words": ["可以", "以后"] },
+        { "char": "为", "pinyin": "wèi", "words": ["因为", "为了"] },
+        { "char": "走", "pinyin": "zǒu", "words": ["走路", "行走"] },
+        { "char": "北", "pinyin": "běi", "words": ["北方", "北京"] },
+        { "char": "京", "pinyin": "jīng", "words": ["北京", "京城"] },
+        { "char": "门", "pinyin": "mén", "words": ["大门", "门口", "开门"] },
+        { "char": "广", "pinyin": "guǎng", "words": ["广大", "广场"] }
+      ]
+    },
+    {
+      "unit": 5,
+      "title": "课文二（一个接一个·四个太阳）",
+      "chars": [
+        { "char": "想", "pinyin": "xiǎng", "words": ["想念", "思想"] },
+        { "char": "接", "pinyin": "jiē", "words": ["接着", "连接"] },
+        { "char": "再", "pinyin": "zài", "words": ["再见", "再来"] },
+        { "char": "做", "pinyin": "zuò", "words": ["做工", "做事"] },
+        { "char": "太", "pinyin": "tài", "words": ["太阳", "太多", "太好"] },
+        { "char": "阳", "pinyin": "yáng", "words": ["太阳", "阳光"] },
+        { "char": "金", "pinyin": "jīn", "words": ["金色", "金子", "黄金"] },
+        { "char": "因", "pinyin": "yīn", "words": ["因为", "原因"] },
+        { "char": "送", "pinyin": "sòng", "words": ["送给", "送行"] },
+        { "char": "香", "pinyin": "xiāng", "words": ["香味", "香花"] },
+        { "char": "甜", "pinyin": "tián", "words": ["甜美", "甜瓜"] },
+        { "char": "听", "pinyin": "tīng", "words": ["听见", "听话"] }
+      ]
+    },
+    {
+      "unit": 6,
+      "title": "课文三（小公鸡和小鸭子·端午粽）",
+      "chars": [
+        { "char": "块", "pinyin": "kuài", "words": ["一块", "石块"] },
+        { "char": "跟", "pinyin": "gēn", "words": ["跟着"] },
+        { "char": "河", "pinyin": "hé", "words": ["小河", "河水"] },
+        { "char": "同", "pinyin": "tóng", "words": ["同学", "相同", "同时"] },
+        { "char": "玩", "pinyin": "wán", "words": ["玩耍", "玩具"] },
+        { "char": "节", "pinyin": "jié", "words": ["节日", "春节"] },
+        { "char": "米", "pinyin": "mǐ", "words": ["大米", "玉米"] },
+        { "char": "真", "pinyin": "zhēn", "words": ["真心", "真假"] },
+        { "char": "知", "pinyin": "zhī", "words": ["知道", "知音"] },
+        { "char": "朋", "pinyin": "péng", "words": ["朋友"] },
+        { "char": "友", "pinyin": "yǒu", "words": ["朋友", "友好"] },
+        { "char": "高", "pinyin": "gāo", "words": ["高大", "高山", "高兴"] },
+        { "char": "兴", "pinyin": "xìng", "words": ["高兴", "兴奋"] }
+      ]
+    },
+    {
+      "unit": 7,
+      "title": "课文四（静夜思·彩虹·古对今）",
+      "chars": [
+        { "char": "夜", "pinyin": "yè", "words": ["夜晚", "黑夜", "夜里"] },
+        { "char": "思", "pinyin": "sī", "words": ["思念", "意思"] },
+        { "char": "床", "pinyin": "chuáng", "words": ["床上", "起床"] },
+        { "char": "光", "pinyin": "guāng", "words": ["阳光", "目光", "月光"] },
+        { "char": "故", "pinyin": "gù", "words": ["故事", "故乡"] },
+        { "char": "乡", "pinyin": "xiāng", "words": ["家乡", "故乡"] },
+        { "char": "彩", "pinyin": "cǎi", "words": ["彩色", "彩虹"] },
+        { "char": "虹", "pinyin": "hóng", "words": ["彩虹"] },
+        { "char": "成", "pinyin": "chéng", "words": ["成长", "完成"] },
+        { "char": "桥", "pinyin": "qiáo", "words": ["大桥", "石桥"] },
+        { "char": "古", "pinyin": "gǔ", "words": ["古人", "古代", "古今"] },
+        { "char": "今", "pinyin": "jīn", "words": ["今天", "今日", "古今"] }
+      ]
+    }
+  ]
+}

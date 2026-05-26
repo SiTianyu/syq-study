@@ -9,7 +9,7 @@ Phase 1 scaffolding done. Three workspaces are wired up and typecheck passes:
 - `services/api` — Fastify + better-sqlite3, seed loader, MVP routes (students/chars/words/exercises/attempts/wrong-answers)
 - `apps/mobile` — Expo + expo-router, screens for onboarding/index/practice/wrong-book/settings
 
-Read `PLAN.md` for architecture and the three-phase rollout. `docs/nas-deployment.md` covers Docker + network access (Tailscale, etc.).
+Read `docs/PLAN.md` for architecture and the three-phase rollout. `docs/ai-plan.md` for the AI / multimodal-LLM subsystem (Doubao / Volc Ark; covers phase 2 image extraction and phase 3 generate-similar). `docs/nas-deployment.md` covers Docker + network access (Tailscale, etc.). `README.md` covers local dev workflow including MCP-driven debugging.
 
 ## What this is
 
@@ -26,7 +26,7 @@ Three-tier monorepo, **pnpm workspaces**:
 
 ```
 apps/mobile         Expo (RN + TypeScript), expo-router, Zustand
-services/api        Node 20 + Fastify + TS, SQLite (single file on NAS volume)
+services/api        Node 22 + Fastify + TS, SQLite (single file on NAS volume)
 packages/shared     TS types shared across both — Word, Exercise, WrongAnswer, Student
 ```
 
@@ -63,7 +63,7 @@ Even outside NYT flow, the model-tier guidance still applies:
 
 ## Commands
 
-Tool versions are pinned in `mise.toml` (node 20.17.0, pnpm 9.12.3). `cd` into the repo with mise installed and they switch automatically.
+Tool versions are pinned in `mise.toml` (node 22.13.1, pnpm 9.12.3). `cd` into the repo with mise installed and they switch automatically.
 
 Common scripts (run from repo root):
 
@@ -81,7 +81,19 @@ pnpm -r typecheck                     # everything
 
 Backend defaults: `HOST=0.0.0.0 PORT=3000 DATABASE_PATH=./data/syq.db`. Override via env when running.
 
-NAS deploy: `docker compose up -d` from repo root. See `docs/nas-deployment.md`.
+Optional `WEB_DIR` env: when set to a directory containing `index.html` (e.g. `apps/mobile/dist` after `expo export -p web`), Fastify serves the bundle at `/` with SPA fallback. Unset for split dev. NAS deploy uses this to host the web frontend in the same container.
+
+NAS deploy: `docker buildx` cross-compile on Mac → rsync tar to NAS → `docker run` on NAS (UGOS Docker has no compose plugin). Full steps in `docs/nas-deployment.md`. **Don't suggest `docker compose up -d` for NAS** — it won't work there.
+
+## Local dev & debugging
+
+Three workflows, all documented in `README.md` §1-§4:
+
+1. **Split dev** (default for code changes): `pnpm --filter @syq/api dev` + `pnpm --filter @syq/mobile start`. NAS untouched.
+2. **Local frontend → NAS backend**: Expo on Mac, settings page points at `http://<NAS_IP>:3000`. For verifying changes against real seed data.
+3. **chrome-devtools MCP → NAS web**: open `http://<NAS_IP>:3000/` in MCP browser. Tests the production same-origin form (auto-detects API URL from `window.location.origin`). Use `take_snapshot` / `list_console_messages` / `evaluate_script` etc.
+
+When updating frontend on NAS: `expo export -p web` → rsync `apps/mobile/dist/` to `/mnt/dm-0/docker/syq-study/web/` → `docker restart syq-study-api`.
 
 ## Verification
 

@@ -1,38 +1,31 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Link, Stack, useRouter } from 'expo-router';
+import { type Href, Link, Redirect, Stack } from 'expo-router';
 import { useStudentStore } from '../store/student';
 import { getApiUrl } from '../lib/storage';
 
 export default function Home() {
-  const router = useRouter();
   const { student, loading, load } = useStudentStore();
+  const [apiUrl, setApiUrl] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
     void (async () => {
       const url = await getApiUrl();
-      if (!url) {
-        router.replace('/settings');
-        return;
-      }
-      await load();
+      setApiUrl(url ?? null);
+      if (url) await load();
     })();
-  }, [load, router]);
+  }, [load]);
 
-  useEffect(() => {
-    if (!loading && !student) {
-      // No student yet — first launch flow
-      router.replace('/onboarding');
-    }
-  }, [loading, student, router]);
-
-  if (loading || !student) {
+  if (apiUrl === undefined || loading) {
     return (
       <View style={styles.center}>
         <ActivityIndicator />
       </View>
     );
   }
+
+  if (apiUrl === null) return <Redirect href="/settings" />;
+  if (!student) return <Redirect href="/onboarding" />;
 
   return (
     <View style={styles.container}>
@@ -43,7 +36,7 @@ export default function Home() {
       </Text>
 
       <Link href="/practice" asChild>
-        <Pressable style={[styles.card, styles.primary]}>
+        <Pressable style={styles.cardPrimary}>
           <Text style={styles.cardTitle}>开始练习</Text>
           <Text style={styles.cardSub}>抽题 · 组词 · 造句 · 同音字</Text>
         </Pressable>
@@ -56,8 +49,15 @@ export default function Home() {
         </Pressable>
       </Link>
 
+      <Link href={'/library/import' as Href} asChild>
+        <Pressable style={styles.card}>
+          <Text style={styles.cardTitle}>字词库 · 导入</Text>
+          <Text style={styles.cardSub}>拍照识别 · Markdown · 手动添加</Text>
+        </Pressable>
+      </Link>
+
       <Link href="/settings" asChild>
-        <Pressable style={[styles.card, styles.secondary]}>
+        <Pressable style={styles.cardSecondary}>
           <Text style={styles.cardTitle}>设置</Text>
         </Pressable>
       </Link>
@@ -75,8 +75,8 @@ const styles = StyleSheet.create({
   greeting: { fontSize: 32, fontWeight: '700' },
   sub: { fontSize: 18, color: '#666', marginBottom: 8 },
   card: { padding: 24, borderRadius: 16, backgroundColor: '#f3f4f6' },
-  primary: { backgroundColor: '#fde68a' },
-  secondary: { backgroundColor: '#e5e7eb' },
+  cardPrimary: { padding: 24, borderRadius: 16, backgroundColor: '#fde68a' },
+  cardSecondary: { padding: 24, borderRadius: 16, backgroundColor: '#e5e7eb' },
   cardTitle: { fontSize: 22, fontWeight: '600' },
   cardSub: { fontSize: 14, color: '#555', marginTop: 4 },
 });

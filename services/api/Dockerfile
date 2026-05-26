@@ -1,5 +1,12 @@
-FROM node:20-alpine AS builder
-RUN corepack enable
+FROM node:22.13.1-alpine AS builder
+ARG NPM_REGISTRY=https://registry.npmmirror.com
+RUN apk add --no-cache python3 make g++ && \
+    npm config set registry "$NPM_REGISTRY" && \
+    npm install -g pnpm@9.12.3 && \
+    pnpm config set registry "$NPM_REGISTRY" && \
+    pnpm config set fetch-retries 5 && \
+    pnpm config set fetch-retry-mintimeout 20000 && \
+    pnpm config set fetch-retry-maxtimeout 120000
 WORKDIR /repo
 
 # Copy workspace manifests for caching
@@ -7,35 +14,37 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY packages/shared/package.json packages/shared/
 COPY services/api/package.json services/api/
 
-RUN pnpm install --frozen-lockfile
+RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile
 
 # Copy sources
 COPY packages/shared packages/shared
 COPY services/api services/api
 
-RUN pnpm --filter @syq/shared build
-RUN pnpm --filter @syq/api build
-RUN pnpm --filter @syq/api deploy --prod /out
+RUN pnpm --filter @syq/shared exec tsc --build --force && \
+    ls -la packages/shared/dist/index.d.ts && \
+    pnpm --filter @syq/api build && \
+    pnpm --filter @syq/api deploy --prod /out
 
-FROM node:20-alpine AS runner
+FROM node:22.13.1-alpine AS runner
 WORKDIR /app
 RUN apk add --no-cache wget && \
-    addgroup -g 1000 -S app && \
-    adduser -u 1000 -S -G app app
+    mkdir -p /app/web && chown node:node /app/web
 
-COPY --from=builder --chown=app:app /out/node_modules ./node_modules
-COPY --from=builder --chown=app:app /out/dist ./dist
-COPY --from=builder --chown=app:app /repo/services/api/src/db/schema.sql ./dist/db/schema.sql
-COPY --from=builder --chown=app:app /repo/services/api/src/seed ./dist/seed
+COPY --from=builder --chown=node:node /out/node_modules ./node_modules
+COPY --from=builder --chown=node:node /out/dist ./dist
+COPY --from=builder --chown=node:node /repo/services/api/src/db/schema.sql ./dist/db/schema.sql
+COPY --from=builder --chown=node:node /repo/services/api/src/seed ./dist/seed
 
-USER app
+USER node
 EXPOSE 3000
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000 \
-    DATABASE_PATH=/data/syq.db
+    DATABASE_PATH=/data/syq.db \
+    WEB_DIR=/app/web
 
-VOLUME ["/data"]
+VOLUME ["/data", "/app/web"]
 
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
   CMD wget -qO- http://localhost:3000/health || exit 1

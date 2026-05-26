@@ -1,5 +1,10 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import cors from '@fastify/cors';
+import multipart from '@fastify/multipart';
+import rateLimit from '@fastify/rate-limit';
 import sensible from '@fastify/sensible';
+import staticPlugin from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { config } from './config.js';
 import { openDatabase, type DB } from './db/connection.js';
@@ -9,6 +14,8 @@ import { registerWordRoutes } from './routes/words.js';
 import { registerExerciseRoutes } from './routes/exercises.js';
 import { registerAttemptRoutes } from './routes/attempts.js';
 import { registerWrongAnswerRoutes } from './routes/wrong-answers.js';
+import { registerImportRoutes } from './routes/import.js';
+import { registerLlmRoutes } from './routes/llm.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -23,6 +30,7 @@ export interface BuildOptions {
 export async function buildServer(options: BuildOptions = {}): Promise<FastifyInstance> {
   const app = Fastify({
     logger: { level: config.LOG_LEVEL },
+    bodyLimit: 10 * 1024 * 1024,
   });
 
   const db = options.db ?? openDatabase();
@@ -33,6 +41,14 @@ export async function buildServer(options: BuildOptions = {}): Promise<FastifyIn
 
   await app.register(sensible);
   await app.register(cors, { origin: true });
+  await app.register(multipart, {
+    limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  });
+  await app.register(rateLimit, {
+    max: 30,
+    timeWindow: '1 minute',
+    allowList: (req) => !req.url.startsWith('/api/llm'),
+  });
 
   app.get('/health', async () => ({ ok: true, ts: new Date().toISOString() }));
 
@@ -42,6 +58,32 @@ export async function buildServer(options: BuildOptions = {}): Promise<FastifyIn
   await app.register(registerExerciseRoutes, { prefix: '/api/exercises' });
   await app.register(registerAttemptRoutes, { prefix: '/api/attempts' });
   await app.register(registerWrongAnswerRoutes, { prefix: '/api/wrong-answers' });
+  await app.register(registerImportRoutes, { prefix: '/api/import' });
+  await app.register(registerLlmRoutes, { prefix: '/api/llm' });
+
+  // Optional: serve a built Web bundle (`expo export -p web`) at `/` with SPA fallback.
+  // Routes above match first; static only handles the rest. /api/* and /health are
+  // never shadowed because Fastify's router resolves them before falling through.
+  if (config.WEB_DIR) {
+    const webDir = resolve(config.WEB_DIR);
+    const indexHtml = resolve(webDir, 'index.html');
+    if (existsSync(indexHtml)) {
+      await app.register(staticPlugin, { root: webDir, prefix: '/' });
+      app.setNotFoundHandler((req, reply) => {
+        if (req.method === 'GET' && !req.url.startsWith('/api') && req.url !== '/health') {
+          return reply.type('text/html').sendFile('index.html');
+        }
+        return reply.code(404).send({
+          statusCode: 404,
+          error: 'Not Found',
+          message: `Route ${req.method} ${req.url} not found`,
+        });
+      });
+      app.log.info({ webDir }, 'serving static web bundle');
+    } else {
+      app.log.warn({ webDir }, 'WEB_DIR set but index.html missing; not serving static');
+    }
+  }
 
   return app;
 }
