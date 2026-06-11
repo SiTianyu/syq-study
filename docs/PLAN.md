@@ -13,7 +13,7 @@
 - 前端：**Expo / React Native (TypeScript) + React Native Web**，一套代码同时输出 iOS（iPhone/iPad）和 Web。Mac 上 iOS Simulator + 浏览器调试，真机用 Expo Go 扫码
 - 后端：跑在 **绿联私有云 DXP3800（Docker）**
 - 数据：后端 SQLite + 一年级人教版上下册生字表种子数据
-- 三期推进：**MVP（✅ 完成）→ 导入能力 + 图片处理（基于多模态 AI）→ AI 举一反三（扩展同一 provider）**
+- 四期推进：**MVP（✅）→ 导入 + 多模态 LLM（✅）→ 作业检查 + 通用错题本（📋 待评审）→ 举一反三**
 
 > 图片处理直接走多模态 LLM，**不引独立 OCR provider** —— 二期和三期共用同一个 `services/api/src/llm/` 适配层。理由见 §2.2 和「关键设计决定」#6。
 
@@ -25,7 +25,7 @@
 ```
 iPhone / iPad / 浏览器
    │ Expo (RN + RN-Web + TS)
-   │ 屏幕: 首页 / 学习 / 练习 / 错题本 / 设置
+   │ 屏幕: 首页 / 练习 / 错题本(wrong_records) / 字词导入 / 作业检查(待做) / 设置
    │ 本地缓存: AsyncStorage(原生) / localStorage(web) — Expo 自动适配
    ▼ HTTP (家庭局域网, 后续可加 Tailscale)
 绿联 NAS (Docker)
@@ -58,12 +58,12 @@ syq-study/
 │   └── api/                 # NAS 上跑的后端
 │       ├── src/
 │       │   ├── routes/
-│       │   ├── db/          # SQLite + migrations
+│       │   ├── db/          # SQLite (schema.sql, single source of truth)
 │       │   └── seed/        # 一年级生字表 JSON
 │       ├── Dockerfile
 │       └── package.json
 ├── packages/
-│   └── shared/              # 共享类型 (Word, Exercise, WrongAnswer, ...)
+│   └── shared/              # 共享类型 (Word, Exercise, WrongRecord, Homework*, ...)
 ├── docker-compose.yml       # 给 NAS 一键部署
 ├── mise.toml                # 工具版本（node / pnpm）— mise 接管
 ├── pnpm-workspace.yaml
@@ -102,7 +102,7 @@ pnpm = "9.12.3"
 
 ---
 
-## 三期推进计划
+## 分期推进计划
 
 ### 第一期 MVP（1-2 周）—— ✅ 已完成（2026-05）
 
@@ -111,13 +111,13 @@ pnpm = "9.12.3"
 #### 实际落地状态
 
 **后端**（`services/api`）：
-- `src/db/schema.sql`：`students / chars / words / word_chars / exercises / attempts / wrong_answers` 七张表
+- `src/db/schema.sql`：`students / chars / words / word_chars / sentences / attempts / wrong_answers` 七张表（**第三期实施后**：删 `wrong_answers`，增 `homework_*` + `wrong_records`，共 9 张业务表）
 - `src/seed/`：**`grade1-first.json`（43 字）+ `grade1-second.json`（78 字）**，一年级上下册都齐了，词共 252
 - 路由（已实现）：
   - `GET/POST/PATCH /api/students[/:id]`
   - `GET /api/chars`、`GET /api/words`
   - `GET /api/exercises/next?studentId=X[&type=...]` — 70% 新题 + 30% 错题复习；`type` 强制题型（调试 / 专项练习用）
-  - `POST /api/attempts`、`GET /api/wrong-answers`
+  - `POST /api/attempts`、`GET /api/wrong-answers`（第三期起改为 `GET /api/wrong-records`，并 DROP `wrong_answers`）
 - 题型（4 种均已实现，纯模板生成无 AI）：看拼音选字、组词（**多选**）、选字填空、同音字辨析
 - **静态托管**：`@fastify/static` + SPA fallback，可选挂 `WEB_DIR=/app/web` 提供 web 同源部署，不挂时不启用
 
@@ -145,9 +145,15 @@ pnpm = "9.12.3"
 - chrome-devtools MCP 直接打 NAS web 页面,自动同源调 API,零配置
 - NAS SQLite 挂卷在 `/mnt/dm-0/docker/syq-study/data/`,容器删了再起数据还在
 
-### 第二期 导入能力 + 图片处理（2-3 周）
+### 第二期 导入能力 + 图片处理（2-3 周）—— ✅ 已完成（2026-05）
 
-**核心动机**：MVP 的字词来自手抄 seed JSON，加新内容不可持续。第二期把数据来源从「手抄 → 二期工具录入」打通；加新课文/单元、把家长拍的作业题录进系统都靠这一期。
+**核心动机**：MVP 的字词来自手抄 seed JSON，加新内容不可持续。第二期把数据来源从「手抄 → 工具录入」打通；**字词导入**与**作业批改**是不同能力（后者见第三期）。
+
+#### 实际落地状态（摘要）
+
+- 后端：`/api/import/*`、`/api/llm/extract-from-image`、豆包 `extractFromImage`、LRU 缓存、vitest（拼音/Markdown/prompt）
+- 前端：`app/library/{import,preview,add}`、`ImagePicker`（含 Web HEIC）、客户端压缩
+- 详见 §2.1–2.3；与作业检查无关的「拍作业判对错」不在本期
 
 > **重点：Web 端必须是图片处理一等公民**。三端都是用户场景:孩子在 iPad 上拍一道题、家长在 Mac 浏览器上扔一张课本截图，都要能进入同一套后端处理流程。
 
@@ -176,7 +182,7 @@ pnpm = "9.12.3"
 - **API 在国内**（`ark.cn-beijing.volces.com`），NAS 调用低延迟，不用配代理
 - **OpenAI 兼容**的 Chat Completions 协议，适配器代码极简（≈ 50 行）
 - **按 token 计费便宜**，doubao-1.5-vision-pro 输入约 ¥0.003/k tokens，1 张图（含 prompt）≈ ¥0.005，家用月成本 < ¥1
-- 失败兜底：保留接口契约，未来可挂 DeepSeek-VL / Qwen-VL / Claude，全是 OpenAI 兼容或 Anthropic 协议
+- 失败兜底：保留接口契约。**Qwen-VL（阿里云百炼）已落地**为备用 provider（`LLM_PROVIDER=qwen`，公司网络拦截火山方舟时切换）；DeepSeek-VL / Claude 等同理，全是 OpenAI 兼容或 Anthropic 协议，只多一个 provider 文件
 
 **单一 LLM provider 适配层** —— `services/api/src/llm/index.ts`：
 
@@ -191,26 +197,34 @@ export interface LlmProvider {
     term: 'first' | 'second';
   }): Promise<ExtractedWordList | ExtractedExercise>;
 
-  // Phase 3: 错题 → 同类新题
+  // Phase 4: 错题 → 同类新题（第三期作业检查落地后，入参改为 WrongRecord）
   generateSimilar(input: {
-    wrongAnswer: WrongAnswer;
-    char: Char;
+    wrongRecord: WrongRecord;
+    char?: Char;
     examples: Exercise[];
   }): Promise<Exercise[]>;
 }
 ```
 
 实现：
-- `services/api/src/llm/providers/doubao.ts` —— 主力，调 `https://ark.cn-beijing.volces.com/api/v3/chat/completions`，模型 `doubao-1.5-vision-pro`（视觉版），auth 用 `ARK_API_KEY`，request body 走 OpenAI 风格的 `messages` + `image_url` (base64 data URL)
-- 二期内**只做豆包**，env var `LLM_PROVIDER=doubao` 默认即可；接口契约稳，后续要接 DeepSeek / Qwen-VL / Claude 直接加 provider 文件即可
+- `services/api/src/llm/providers/doubao.ts` —— 默认/主力，调 `https://ark.cn-beijing.volces.com/api/v3/chat/completions`，模型 `doubao-seed-2-0-pro`，auth 用 `ARK_API_KEY`，request body 走 OpenAI 风格的 `messages` + `image_url` (base64 data URL)
+- `services/api/src/llm/providers/qwen.ts` —— ✅ 已落地的**备用 provider**（阿里云百炼 / DashScope，OpenAI 兼容），`LLM_PROVIDER=qwen` 切换。动因：**公司网络拦截火山方舟**（实测 `ark.cn-beijing.volces.com` 无法连接），Qwen 端点可达。两个 provider 共用 `providers/openai-compat.ts` 的 `chatCompletion()`（重试/超时/abort）。接口契约不变，业务代码零改动
 - Few-shot 示例从 `services/api/src/seed/grade1-{first,second}.json` 抽 5-8 条字词喂进 system prompt 让模型对齐输出格式
 
 **`.env` 必需变量**（NAS `.env`，**不 commit**）：
 ```
+# 二选一：doubao（默认，家用）| qwen（公司网络备用）
 LLM_PROVIDER=doubao
+
+# doubao — 火山方舟
 ARK_API_KEY=xxxxxxxx           # 火山方舟控制台拿
-ARK_MODEL=doubao-1.5-vision-pro
+ARK_MODEL=doubao-seed-2-0-pro
 ARK_BASE_URL=https://ark.cn-beijing.volces.com/api/v3
+
+# qwen — 阿里云百炼 / DashScope
+DASHSCOPE_API_KEY=xxxxxxxx     # 百炼控制台拿
+QWEN_MODEL=qwen3-vl-plus
+QWEN_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
 ```
 
 `services/api/.env.example` 列出这些变量,值留空。
@@ -259,28 +273,69 @@ ARK_BASE_URL=https://ark.cn-beijing.volces.com/api/v3
 - 拷一段 Markdown（5-10 个新字）→ Web 端粘进 import 文本框 → 预览正确 → 入库 → 进入练习能抽到这些字
 - 拍课本一页（或在 Mac 上截图 + Cmd+V 粘贴到 Web 端）→ LLM 解析 → 用户在 preview 编辑确认 → 入库
 - iOS 上同样的拍照流程也能跑通
-- LLM provider 切换：默认 `LLM_PROVIDER=doubao`；接口契约稳，未来加 `qwen-vl` / `claude` 只新增 provider 文件，业务代码零改动
+- LLM provider 切换：默认 `LLM_PROVIDER=doubao`，`LLM_PROVIDER=qwen` 切到阿里云百炼（已落地，公司网络备用）；接口契约稳，未来加 `claude` 等只新增 provider 文件，业务代码零改动
 - 同一张图二次上传 → 日志看到 cache hit，无 LLM API 调用
 
-### 第三期 AI 举一反三（1 周）
+### 第三期 作业检查 + 通用错题本（约 1–1.5 周）—— 📋 待评审，未开工
 
-LLM adapter 二期已经搭好（`services/api/src/llm/index.ts` 多 provider + 缓存），三期只补一个能力：
+> 第二期（导入 + 字词识别）代码已落地；本期为**独立新能力**，评审通过后再实施。  
+> **完整设计（表结构、API、LLM、前端屏、验收）**：[docs/homework-check-plan.md](./homework-check-plan.md)（**草案，请先 review**）。
 
-- 实现 `generateSimilar(wrongAnswer, char, examples): Promise<Exercise[]>`，复用 phase 2 的 provider 适配层
+#### 归纳（路线图级）
+
+**要解决什么**
+
+- 现有能力只能「拍图提字词入库」，**不能**帮孩子判作业对错。
+- 错题本目前只关联 `char_id`（字级），且主要来自 App 内四种练习；**作业里的填空、听写、造句等无法沉淀为可复习的错题**。
+
+**产品行为（一期语文）**
+
+1. 家长拍/传**已完成的一页作业**（复用二期 `ImagePicker`、压缩、Web HEIC 转换）。
+2. 豆包视觉 **`gradeHomework`**：逐题输出题干、孩子答案、参考答案、对错、可选题目位置（`bbox`）。
+3. **确认页**：原图叠 **✓ / ✗**（有 `bbox` 时）+ **可编辑列表**（以列表为准，AI 判错可改）。
+4. 家长点 **「确认并加入错题本」** 后，才把**判错**的题写入数据库；**禁止一键全自动入库**。
+5. 新表 **`wrong_records`** 统一承载练习错题（`source=practice`）与作业错题（`source=homework`），含 `question_type`、`title`、可选 `char_id`；**`wrong_answers` 表 DROP，不迁移旧数据**。
+6. **`subject`** 字段默认 `chinese`，表结构预留数学等科目（后续只扩 prompt/枚举）。
+
+**技术要点（对齐 [CLAUDE.md](../CLAUDE.md)）**
+
+- LLM 只走后端 `LlmProvider`，API key 不进 App；类型进 `packages/shared`。
+- 与二期 `extract-from-image`（字词导入）**路由分离**，缓存 key 分离。
+- V1 **不在 NAS 存作业原图**（叠图用客户端本地图）；第四期「举一反三」本期不接。
+
+**本期不做**
+
+- 作文点评、口算专用批改、NAS 原图归档、错题自动生成同类练习。
+
+#### 验收概要
+
+- 拍一页语文作业 → 看图标注 + 改一条错判 → 确认 → 错题本可见且带题型/来源。
+- 练习新做错题写入 `wrong_records`，`GET /api/exercises/next` 的 30% 错题复习权重不回归；`/api/wrong-answers` 移除。
+- 未确认前关闭页面，错题本不新增作业错题。
+
+---
+
+### 第四期 AI 举一反三（1 周）
+
+LLM adapter 二期已经搭好（`services/api/src/llm/index.ts` 多 provider + 缓存），第四期只补一个能力：
+
+- 实现 `generateSimilar(wrongRecord, char?, examples): Promise<Exercise[]>`，复用同一 provider 适配层
+- 入参来自 **`wrong_records`**（练习/作业错题均可，不限于组词造句四种模板）
 - 提示词模板放 `services/api/src/llm/prompts/similar.ts`，`examples` 从同 `(grade, term)` 的 exercise 库里抽 3-5 道作 few-shot
 - 触发：错题本里点「举一反三」按钮才调用，避免按次数烧钱
-- 缓存策略复用 phase 2 的 LRU + 24h TTL（key = `wrongAnswerId`）
+- 缓存策略复用 LRU + 24h TTL（key = `wrongRecordId`）
 
 ---
 
 ## 关键设计决定（防止后期返工）
 
-1. **字 vs 词 vs 句**三层数据模型从 day 1 就分清，错题指向「字」级别才能在二期、三期复用同一套数据结构
+1. **字 vs 词 vs 句**三层数据模型从 day 1 就分清；练习错题仍可关联 `char_id`，**作业检查**用更宽的 `wrong_records`（按题 + 题型，字可选）——见 [`homework-check-plan.md`](./homework-check-plan.md)
 2. **Exercise 用 discriminated union**（type: 'pinyin-to-char' | 'word-formation' | ...）而不是一张大表加字段 — TS 类型守卫直接派上用场
 3. **studentId 从 day 1 就存**，即使现在只有一个孩子。等老二上学不用迁库
 4. **`students` 表至少含 `id, name, age, grade, term`**（term = 上/下学期）。`grade` 不是装饰字段 — 抽题、错题复习、AI 提示词模板都要按它过滤；以后升年级只改这一处
 5. **后端地址前端可配置**（设置屏幕里填 NAS 局域网 IP），别硬编码
-6. **多模态 LLM 是图片 + 文本的统一入口**。图片识别（phase 2）和举一反三（phase 3）共享 `services/api/src/llm/`，env var 切 provider，LRU 缓存覆盖两类调用。**不引入独立 OCR**。API key 不进 App、可换厂商、可加缓存
+6. **多模态 LLM 是图片 + 文本的统一入口**。字词导入（二期）、作业批改（三期）、举一反三（四期）共享 `services/api/src/llm/`，env var 切 provider，LRU 缓存分 key。**不引入独立 OCR**。API key 不进 App、可换厂商、可加缓存
+7. **错题本唯一真相表是 `wrong_records`**。`wrong_answers` **DROP、不迁数据**；练习与作业错题统一读写，见 [`homework-check-plan.md`](./homework-check-plan.md)
 
 ---
 
@@ -289,8 +344,9 @@ LLM adapter 二期已经搭好（`services/api/src/llm/index.ts` 多 provider + 
 各期完成判定见相应小节：
 
 - **第一期** ✅ 已完成 — 检查列表见上方「实际落地状态」与「验证完成情况」
-- **第二期** — 见 §2.3
-- **第三期** — 错题点「举一反三」→ 拿到 3 道结构合理、难度匹配的新题 → 完整答完 → 入库
+- **第二期** ✅ — 见 §2.3
+- **第三期（作业检查）** — 见 [`homework-check-plan.md`](./homework-check-plan.md) §10（评审通过后再实施）；含 DROP `wrong_answers`、仅 `wrong_records`
+- **第四期（举一反三）** — 错题点「举一反三」→ 拿到 3 道结构合理、难度匹配的新题 → 完整答完 → 入库
 
 测试策略：MVP 已确认**不写自动化测试**，全部手测 + curl 烟雾验证。第二期碰到的纯函数（Markdown 解析、拼音归一化、LLM 输出 schema 校验、错题相似度）开始补 Vitest 单测；UI 流程持续人工跑。
 
@@ -298,9 +354,9 @@ LLM adapter 二期已经搭好（`services/api/src/llm/index.ts` 多 provider + 
 
 ## 风险与待决项
 
-- **LLM provider 选定豆包/方舟**（`doubao-1.5-vision-pro`）。中文母语 + API 在国内 + 价格便宜 + OpenAI 兼容协议。开工首日 spike：用 5 张一年级课本截图跑一遍，看字词识别准确率是否 ≥ 80%；不达标的话再加 Qwen-VL / Claude 兜底，但**接口契约不变**，只多一个 provider 文件
+- **LLM provider 选定豆包/方舟**（`doubao-seed-2-0-pro`）。中文母语 + API 在国内 + 价格便宜 + OpenAI 兼容协议。开工首日 spike：用 5 张一年级课本截图跑一遍，看字词识别准确率是否 ≥ 80%。**已落地 Qwen 备用 provider**（`LLM_PROVIDER=qwen`，阿里云百炼 `qwen3-vl-plus`）—— 公司网络拦截火山方舟时切换，接口契约不变，只多一个 provider 文件
 - **LLM 输出准确率边界**：低质量手机拍照（光线差、倾斜、阴影）会丢字 / 错字。`app/library/preview.tsx` UI 必须让用户在入库前能逐条改 / 删。**不做"一键导入"**
-- **孩子作业图发到 LLM 厂商的隐私权衡** — 家长应知情。phase 3.5 可考虑 NAS 本地跑 Qwen-VL 7B（llama.cpp，N100 单图几秒能跑）兜底，**二期不在 scope**
+- **孩子作业图发到 LLM 厂商的隐私权衡** — 家长应知情；**作业检查**同样上传作业图，设置页宜有一句说明。NAS 本地 Qwen-VL 兜底仍属后续，不在作业检查 v1
 - **图片处理跨端** — iOS 走 `expo-image-picker`，Web 走 `<input type="file">` + 拖拽 + 粘贴；统一抽到 `apps/mobile/components/ImagePicker.tsx`，避免业务屏 if/else 平台判断
 - **NAS 外网访问**：MVP 先只做局域网，等用得顺手再加 Tailscale；不要一开始就掉进网络配置的坑
 - **iPad 触控体验**：手写笔输入汉字是大坑（识别率、笔顺判定），MVP **不做手写**，全部用拼音键盘 + 选择题，这点孩子家长要先达成共识

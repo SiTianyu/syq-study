@@ -13,7 +13,8 @@ import { registerCharRoutes } from './routes/chars.js';
 import { registerWordRoutes } from './routes/words.js';
 import { registerExerciseRoutes } from './routes/exercises.js';
 import { registerAttemptRoutes } from './routes/attempts.js';
-import { registerWrongAnswerRoutes } from './routes/wrong-answers.js';
+import { registerWrongRecordRoutes } from './routes/wrong-records.js';
+import { registerHomeworkReviewRoutes } from './routes/homework-reviews.js';
 import { registerImportRoutes } from './routes/import.js';
 import { registerLlmRoutes } from './routes/llm.js';
 
@@ -57,7 +58,8 @@ export async function buildServer(options: BuildOptions = {}): Promise<FastifyIn
   await app.register(registerWordRoutes, { prefix: '/api/words' });
   await app.register(registerExerciseRoutes, { prefix: '/api/exercises' });
   await app.register(registerAttemptRoutes, { prefix: '/api/attempts' });
-  await app.register(registerWrongAnswerRoutes, { prefix: '/api/wrong-answers' });
+  await app.register(registerWrongRecordRoutes, { prefix: '/api/wrong-records' });
+  await app.register(registerHomeworkReviewRoutes, { prefix: '/api/homework-reviews' });
   await app.register(registerImportRoutes, { prefix: '/api/import' });
   await app.register(registerLlmRoutes, { prefix: '/api/llm' });
 

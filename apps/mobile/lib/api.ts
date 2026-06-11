@@ -3,14 +3,18 @@ import type {
   AttemptInput,
   Char,
   Exercise,
+  HomeworkReview,
+  HomeworkReviewItemPatch,
   ImportConfirmInput,
   ImportConfirmResult,
   ImportPreview,
   Student,
   StudentInput,
-  WrongAnswer,
+  WrongRecord,
 } from '@syq/shared';
+import type { PickedImage } from '../components/ImagePicker';
 import { getApiUrl } from './storage';
+import { appendImageToFormData } from './upload-image';
 
 class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -55,8 +59,48 @@ export const api = {
   submitAttempt: (input: AttemptInput): Promise<Pick<Attempt, 'id'>> =>
     request('/api/attempts', { method: 'POST', body: JSON.stringify(input) }),
 
-  wrongAnswers: (studentId: string): Promise<WrongAnswer[]> =>
-    request(`/api/wrong-answers?studentId=${encodeURIComponent(studentId)}`),
+  wrongRecords: (studentId: string): Promise<WrongRecord[]> =>
+    request(`/api/wrong-records?studentId=${encodeURIComponent(studentId)}`),
+
+  gradeHomework: async (
+    image: PickedImage,
+    opts: { studentId: string },
+  ): Promise<HomeworkReview> => {
+    const base = await getApiUrl();
+    if (!base) throw new ApiError(0, 'API URL not configured');
+    const form = new FormData();
+    // Text fields must come before the file: @fastify/multipart req.file() only exposes prior parts.
+    form.append('studentId', opts.studentId);
+    appendImageToFormData(form, image);
+
+    const url = `${base.replace(/\/$/, '')}/api/homework-reviews/grade`;
+    const res = await fetch(url, { method: 'POST', body: form });
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      throw new ApiError(res.status, `${res.status}: ${body || res.statusText}`);
+    }
+    return (await res.json()) as HomeworkReview;
+  },
+
+  getHomeworkReview: (id: string): Promise<HomeworkReview> =>
+    request(`/api/homework-reviews/${encodeURIComponent(id)}`),
+
+  patchHomeworkItems: (
+    id: string,
+    items: HomeworkReviewItemPatch[],
+  ): Promise<HomeworkReview> =>
+    request(`/api/homework-reviews/${encodeURIComponent(id)}/items`, {
+      method: 'PATCH',
+      body: JSON.stringify({ items }),
+    }),
+
+  confirmHomeworkReview: (
+    id: string,
+  ): Promise<{ review: HomeworkReview; wrongCount: number }> =>
+    request(`/api/homework-reviews/${encodeURIComponent(id)}/confirm`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
 
   chars: (opts: { grade?: number; term?: 'first' | 'second' } = {}): Promise<Char[]> => {
     const q = new URLSearchParams();
@@ -78,25 +122,17 @@ export const api = {
     request('/api/import/confirm', { method: 'POST', body: JSON.stringify(body) }),
 
   extractFromImage: async (
-    image: Blob | string,
+    image: PickedImage,
     opts: { grade: number; term: 'first' | 'second'; unit?: number },
   ): Promise<ImportPreview> => {
     const base = await getApiUrl();
     if (!base) throw new ApiError(0, 'API URL not configured');
     const form = new FormData();
-    if (typeof image === 'string') {
-      form.append('image', {
-        uri: image,
-        type: 'image/jpeg',
-        name: 'photo.jpg',
-      } as unknown as Blob);
-    } else {
-      form.append('image', image, 'photo.jpg');
-    }
     form.append('grade', String(opts.grade));
     form.append('term', opts.term);
     form.append('unit', String(opts.unit ?? 1));
     form.append('schema', 'word-list');
+    appendImageToFormData(form, image);
 
     const url = `${base.replace(/\/$/, '')}/api/llm/extract-from-image`;
     const res = await fetch(url, { method: 'POST', body: form });

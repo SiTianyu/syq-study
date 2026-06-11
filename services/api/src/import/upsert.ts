@@ -9,8 +9,11 @@ export interface UpsertContext {
   unit: number;
 }
 
-function deriveWordPinyin(_word: string, _char: string, charPinyin: string): string {
-  return charPinyin;
+function deriveWordPinyin(_word: string, _char: string, _charPinyin: string): string {
+  // Word-level pinyin is multi-syllable and not derivable from a single char's pinyin.
+  // Return '' as a "not yet derived" marker (matches seed.ts convention). Proper derivation
+  // (LLM extension or pinyin lib) is a phase 2.5 follow-up — see review B3.
+  return '';
 }
 
 interface CharRow {

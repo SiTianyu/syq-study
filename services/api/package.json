@@ -5,13 +5,14 @@
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "node --env-file-if-exists=.env --watch --import tsx src/index.ts",
     "build": "tsc -p tsconfig.json",
-    "start": "node dist/index.js",
+    "start": "node --env-file-if-exists=.env dist/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "seed": "tsx src/db/seed.ts"
+    "seed": "node --env-file-if-exists=.env --import tsx src/db/seed.ts",
+    "reset": "node --env-file-if-exists=.env --import tsx src/db/reset.ts"
   },
   "dependencies": {
     "@fastify/cors": "10.0.1",

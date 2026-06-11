@@ -8,7 +8,9 @@ import {
   View,
 } from 'react-native';
 import * as ImagePickerExpo from 'expo-image-picker';
-import { compressImageUriNative, compressImageWeb } from '../lib/image-compress';
+import { compressImageUriNative, compressImageWeb, isImageFile } from '../lib/image-compress';
+
+const FILE_ACCEPT = 'image/*,.heic,.heif,image/heic,image/heif';
 
 export interface PickedImage {
   /** Web: Blob; native: file URI */
@@ -19,10 +21,12 @@ export interface PickedImage {
 
 interface Props {
   onPick: (image: PickedImage) => void;
+  /** Called when compression / HEIC conversion fails (web). */
+  onError?: (message: string) => void;
   disabled?: boolean;
 }
 
-export function ImagePicker({ onPick, disabled }: Props) {
+export function ImagePicker({ onPick, onError, disabled }: Props) {
   const [loading, setLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -37,11 +41,15 @@ export function ImagePicker({ onPick, disabled }: Props) {
           mimeType: 'image/jpeg',
           name: file.name.replace(/\.\w+$/, '') + '.jpg',
         });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        onError?.(msg);
+        throw err;
       } finally {
         setLoading(false);
       }
     },
-    [onPick],
+    [onPick, onError],
   );
 
   const pickNative = useCallback(async () => {
@@ -92,9 +100,11 @@ export function ImagePicker({ onPick, disabled }: Props) {
         const item = items[i];
         if (item?.type.startsWith('image/')) {
           const file = item.getAsFile();
-          if (file) void emitWebFile(file);
-          e.preventDefault();
-          break;
+          if (file && isImageFile(file)) {
+            void emitWebFile(file).catch(() => {});
+            e.preventDefault();
+            break;
+          }
         }
       }
     };
@@ -116,13 +126,13 @@ export function ImagePicker({ onPick, disabled }: Props) {
           e.preventDefault();
           setDragOver(false);
           const file = e.dataTransfer?.files?.[0];
-          if (file?.type.startsWith('image/')) void emitWebFile(file);
+          if (file && isImageFile(file)) void emitWebFile(file).catch(() => {});
         }}
       >
         <input
           ref={inputRef}
           type="file"
-          accept="image/*"
+          accept={FILE_ACCEPT}
           capture="environment"
           style={{ display: 'none' }}
           onChange={(e) => {
@@ -136,7 +146,9 @@ export function ImagePicker({ onPick, disabled }: Props) {
         ) : (
           <>
             <Text style={styles.dropTitle}>上传课本或作业图片</Text>
-            <Text style={styles.dropHint}>点击选择 · 拖拽到此处 · Cmd+V 粘贴截图</Text>
+            <Text style={styles.dropHint}>
+              点击选择 · 拖拽到此处 · Cmd+V 粘贴（支持 HEIC，自动转 JPEG）
+            </Text>
             <Pressable
               style={styles.pickBtn}
               disabled={disabled}

@@ -1,6 +1,8 @@
 # AI 功能实施计划（豆包 / 火山方舟）
 
-> 范围：phase 2（图片 → 字词 / 题目导入）+ phase 3（错题 → 举一反三）+ 未来扩展（作文点评、口算批改、整页作业 OCR + 批改一体化）。
+> 范围：phase 2（图片 → 字词导入，✅）+ **phase 3 作业检查**（`gradeHomework`，见 [`homework-check-plan.md`](./homework-check-plan.md)，**草案待评审**）+ phase 4（举一反三）+ 未来扩展（作文点评、口算专用批改）。
+>
+> **已拍板（作业检查）**：`wrong_answers` **DROP、不迁移**；错题本仅用 **`wrong_records`**；移除 `/api/wrong-answers`。
 >
 > 整体方针见 `docs/PLAN.md`，本文是 AI 子系统的细化设计 + 实施 checklist。
 
@@ -64,6 +66,17 @@ ARK_MODEL=doubao-seed-2-0-pro-<日期版本>
 
 `services/api/.env.example` 列出这些变量,值留空。
 
+### 2.4 备选 provider —— Qwen(阿里云百炼 / DashScope)✅ 已落地
+
+公司网络拦截 `ark.cn-beijing.volces.com`(实测无法连接)时,切到 Qwen:
+
+- Base URL: `https://dashscope.aliyuncs.com/compatible-mode/v1`(OpenAI 兼容,协议、`image_url` data URL、`messages` 结构与火山方舟一致)
+- Auth: `Authorization: Bearer $DASHSCOPE_API_KEY`
+- 模型: `QWEN_MODEL=qwen3-vl-plus`(Qwen3-VL 最新代旗舰;该代无 max 档,plus 即顶配。`extract` / `gradeHomework` 都需识图)
+- 切换: `.env` 把 `LLM_PROVIDER=qwen`,填 `DASHSCOPE_API_KEY`
+
+实现: `services/api/src/llm/providers/qwen.ts`。两个 provider 共用 `providers/openai-compat.ts` 的 `chatCompletion()`(重试/超时)。**注意 qwen-vl 兼容模式对 `response_format: json_object` 支持不稳定**,故 Qwen provider 不发该字段,改用提示词指令 + `stripJsonFence()` 去围栏后再 `JSON.parse` + Zod 校验。
+
 ### 2.3 curl 烟雾测试(开工首日跑通这两条再写代码)
 
 **测试 1 —— 纯文本**
@@ -122,7 +135,9 @@ services/api/src/llm/
 │   ├── grade-essay.ts          # phase 3.5
 │   └── shared.ts               # few-shot 示例从 seed JSON 抽
 └── providers/
-    └── doubao.ts         # 唯一 provider,所有方法走同一个 doubao-seed-2-0-pro
+    ├── openai-compat.ts  # 共享 chatCompletion()(重试/超时/abort)+ stripJsonFence()
+    ├── doubao.ts         # 默认 provider,doubao-seed-2-0-pro(火山方舟)
+    └── qwen.ts           # 备用 provider,qwen3-vl-plus(阿里云百炼),LLM_PROVIDER=qwen
 ```
 
 ### 3.2 接口定义
@@ -133,7 +148,7 @@ export interface LlmProvider {
   /** 图片 → 结构化字词。Phase 2 主用。*/
   extractFromImage(input: ExtractFromImageInput): Promise<ExtractedWordList>;
 
-  /** 错题 → 同类新题。Phase 3。*/
+  /** 错题 → 同类新题。Phase 4。入参为 WrongRecord（第三期落地后）。*/
   generateSimilar(input: GenerateSimilarInput): Promise<Exercise[]>;
 
   /** 作文点评。Phase 3.5,留接口先,实现待定。*/
@@ -179,7 +194,7 @@ class DoubaoProvider implements LlmProvider {
     const sysPrompt = buildGenerateSimilarPrompt({ char, examples });
     const raw = await this.chat([
       { role: 'system', content: sysPrompt },
-      { role: 'user', content: `孩子做错的题:\n${formatWrongAnswer(wrongAnswer)}\n\n出 3 道同类型新题,JSON 数组返回` },
+      { role: 'user', content: `孩子做错的题:\n${formatWrongRecord(wrongRecord)}\n\n出 3 道同类型新题,JSON 数组返回` },
     ], { responseFormat: 'json_object', temperature: 0.5 });
     return GenerateSimilarSchema.parse(JSON.parse(raw)).exercises;
   }
@@ -209,7 +224,10 @@ class DoubaoProvider implements LlmProvider {
 | `/api/llm/extract-from-image` | POST(multipart) | 图 → 拟入库字词列表(dryRun) | seed-2-0-pro |
 | `/api/import/markdown` | POST(json) | Markdown 文本 → 拟入库字词列表 | (无 LLM,纯解析) |
 | `/api/import/confirm` | POST(json) | 用户编辑确认后写库 | (无 LLM,upsert) |
-| `/api/llm/generate-similar` | POST(json) | wrongAnswerId → 3 道新题 | seed-2-0-pro |
+| `/api/homework-reviews/grade` | POST(multipart) | 作业图 → 批改草稿（phase 3，待实施） | seed-2-0-pro |
+| `/api/homework-reviews/:id/confirm` | POST(json) | 家长确认 → `wrong_records` | (无 LLM) |
+| `/api/wrong-records` | GET | 通用错题本（替代 wrong-answers） | — |
+| `/api/llm/generate-similar` | POST(json) | wrongRecordId → 3 道新题（phase 4） | seed-2-0-pro |
 | `/api/llm/grade-essay` | POST(json) | phase 3.5 | seed-2-0-pro |
 | `/api/llm/grade-math` | POST(multipart) | phase 3.5,图 + 题面 | seed-2-0-pro |
 
@@ -253,15 +271,17 @@ class DoubaoProvider implements LlmProvider {
 6. **D5-6 跨端 ImagePicker 组件** —— `apps/mobile/components/ImagePicker.tsx`(web `<input>` + 拖拽 + 粘贴 / native `expo-image-picker`),客户端压缩到 1280px
 7. **D6-8 Library import UI** —— `app/library/import.tsx`(图 + Markdown 两入口) + `app/library/preview.tsx`(字词编辑确认)
 8. **D8 端到端验证** —— 拍课本一页 → LLM 解析 → 编辑确认 → 入库 → 练习能抽到。打 ✅
-9. **D9-10 phase 3 接入** —— `generateSimilar` + `POST /api/llm/generate-similar` + 错题本"举一反三"按钮 + 24h 缓存
+9. **D9-10 phase 4 接入** —— `generateSimilar`（`WrongRecord` 入参）+ `POST /api/llm/generate-similar` + 错题本「举一反三」+ 24h 缓存
 
-**phase 3.5 留作下迭代**:作文点评、口算批改、整页作业批改一体化。接口契约已经留位,接进去就是新增一个方法 + 提示词。
+**Phase 3 作业检查（评审通过后实施）**: 见 [`homework-check-plan.md`](./homework-check-plan.md) — `gradeHomework` + 家长确认 + **`wrong_records`**；**DROP `wrong_answers`**，无历史迁移；API `/api/homework-reviews/*`、`GET /api/wrong-records`。
+
+**Phase 3.5 / 后续**: 作文点评、口算专用批改（`gradeEssay` / `gradeMath`）。与 homework-check v1 重叠的「拍图判作业」以 homework-check 为准。
 
 ---
 
 ## 7. 风险
 
-- **doubao-seed-2-0-pro 中文识图准确率不达标**(spike 不过) —— 切 Qwen-VL(阿里云百炼,接口几乎一样的 OpenAI 兼容)。**接口契约不变,只多一个 provider 文件**
+- **doubao-seed-2-0-pro 中文识图准确率不达标**(spike 不过) —— 切 Qwen-VL(阿里云百炼,接口几乎一样的 OpenAI 兼容)。**接口契约不变,只多一个 provider 文件**。✅ 已落地 `qwen` provider(见 §2.4),`LLM_PROVIDER=qwen` 切换;最初动因是公司网络拦截火山方舟,非识图准确率
 - **直发模型名不可用 / endpoint id 找不到** —— 火山方舟控制台里"模型接入"页申请,审核分钟级。如果遇到拒绝,通常是实名认证没过
 - **JSON 输出不稳** —— `response_format: json_object` + Zod 校验 + 失败重试一次(temperature 0),仍失败抛业务错由 UI 让用户改 / 重试
 - **隐私** —— 孩子作业图发到字节,家长应当知情。phase 3.5 可以挂 NAS 本地 Qwen-VL 7B 兜底,二期不在 scope
@@ -279,10 +299,17 @@ class DoubaoProvider implements LlmProvider {
 - [ ] 同一张图二次上传,日志看到 cache hit
 - [ ] iPad Safari、Mac Chrome(粘贴)、iOS Simulator 三处都能成功上传图片
 - [ ] 用户在 preview 屏修改一条字 → confirm → 进库后能在练习抽到
-- [ ] 切换 `LLM_PROVIDER`(目前只有 doubao,但接口稳)不影响业务代码
+- [ ] 切换 `LLM_PROVIDER`(doubao ↔ qwen)不影响业务代码;qwen 端到端识图返回合法 JSON
 
-### Phase 3(举一反三)
+### Phase 3（作业检查 + wrong_records）
 
-- [ ] 错题本一道题点"举一反三",30s 内返回 3 道新题,题型与原题一致
-- [ ] 24h 内同一题再点,从缓存返回
+- [ ] `gradeHomework` prompt 单测 + 一张作业图 curl/Postman 通过
+- [ ] 确认后错题写入 `wrong_records`（`source=homework`）；未确认不写入
+- [ ] 练习错题只写 `wrong_records`（`source=practice`）；`wrong_answers` 已 DROP
+- [ ] `GET /api/wrong-records` 替代 `/api/wrong-answers`
+
+### Phase 4（举一反三）
+
+- [ ] 错题本一道题点「举一反三」,30s 内返回 3 道新题,题型与原题一致（基于 `WrongRecord`）
+- [ ] 24h 内同一 `wrongRecordId` 再点,从缓存返回
 - [ ] 月成本 < ¥10

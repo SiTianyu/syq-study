@@ -45,7 +45,14 @@ export default function Home() {
       <Link href="/wrong-book" asChild>
         <Pressable style={styles.card}>
           <Text style={styles.cardTitle}>错题本</Text>
-          <Text style={styles.cardSub}>查看做错的字，重做提高</Text>
+          <Text style={styles.cardSub}>练习与作业错题，按题复习</Text>
+        </Pressable>
+      </Link>
+
+      <Link href={'/homework/check' as Href} asChild>
+        <Pressable style={styles.card}>
+          <Text style={styles.cardTitle}>检查作业</Text>
+          <Text style={styles.cardSub}>拍照批改 · 家长确认后进错题本</Text>
         </Pressable>
       </Link>
 

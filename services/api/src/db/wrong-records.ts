@@ -1,0 +1,117 @@
+import { nanoid } from 'nanoid';
+import type { DB } from './connection.js';
+
+const REVIEW_INTERVALS_MS = [
+  10 * 60 * 1000,
+  24 * 60 * 60 * 1000,
+  3 * 24 * 60 * 60 * 1000,
+  7 * 24 * 60 * 60 * 1000,
+];
+
+const EXERCISE_TYPE_LABEL: Record<string, string> = {
+  'pinyin-to-char': '拼音识字',
+  'word-formation': '组词',
+  'fill-blank': '填空',
+  homophone: '同音字',
+};
+
+export interface PracticeMissInput {
+  studentId: string;
+  charId: string;
+  attemptId: string;
+  questionType: string;
+  prompt: string;
+  givenAnswer: string;
+  expectedAnswer: string;
+}
+
+function practiceTitle(charGlyph: string | null, questionType: string): string {
+  const label = EXERCISE_TYPE_LABEL[questionType] ?? questionType;
+  return charGlyph ? `${label}：${charGlyph}` : label;
+}
+
+export function recordPracticeMiss(db: DB, input: PracticeMissInput): void {
+  const charRow = db
+    .prepare('SELECT char FROM chars WHERE id = ?')
+    .get(input.charId) as { char: string } | undefined;
+  const title = practiceTitle(charRow?.char ?? null, input.questionType);
+  const nextReview = new Date(Date.now() + REVIEW_INTERVALS_MS[0]!).toISOString();
+
+  const existing = db
+    .prepare(
+      `SELECT id, miss_count FROM wrong_records
+       WHERE student_id = ? AND char_id = ? AND source = 'practice' AND resolved_at IS NULL`,
+    )
+    .get(input.studentId, input.charId) as { id: string; miss_count: number } | undefined;
+
+  if (existing) {
+    db.prepare(
+      `UPDATE wrong_records
+       SET miss_count = miss_count + 1,
+           last_missed_at = datetime('now'),
+           next_review_at = ?,
+           attempt_id = ?,
+           question_type = ?,
+           title = ?,
+           prompt = ?,
+           given_answer = ?,
+           expected_answer = ?
+       WHERE id = ?`,
+    ).run(
+      nextReview,
+      input.attemptId,
+      input.questionType,
+      title,
+      input.prompt,
+      input.givenAnswer,
+      input.expectedAnswer,
+      existing.id,
+    );
+    return;
+  }
+
+  db.prepare(
+    `INSERT INTO wrong_records
+     (id, student_id, source, subject, question_type, title, prompt, given_answer, expected_answer,
+      char_id, attempt_id, next_review_at)
+     VALUES (?, ?, 'practice', 'chinese', ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    nanoid(12),
+    input.studentId,
+    input.questionType,
+    title,
+    input.prompt,
+    input.givenAnswer,
+    input.expectedAnswer,
+    input.charId,
+    input.attemptId,
+    nextReview,
+  );
+}
+
+export function recordPracticeCorrect(db: DB, studentId: string, charId: string): void {
+  const wa = db
+    .prepare(
+      `SELECT id, miss_count FROM wrong_records
+       WHERE student_id = ? AND char_id = ? AND source = 'practice' AND resolved_at IS NULL`,
+    )
+    .get(studentId, charId) as { id: string; miss_count: number } | undefined;
+
+  if (!wa) return;
+
+  const stage = Math.min(wa.miss_count, REVIEW_INTERVALS_MS.length - 1);
+  const intervalMs = REVIEW_INTERVALS_MS[stage]!;
+  const next = new Date(Date.now() + intervalMs).toISOString();
+
+  if (wa.miss_count <= 1) {
+    db.prepare(
+      `UPDATE wrong_records SET resolved_at = datetime('now'), last_reviewed_at = datetime('now') WHERE id = ?`,
+    ).run(wa.id);
+  } else {
+    db.prepare(
+      `UPDATE wrong_records
+       SET last_reviewed_at = datetime('now'), miss_count = miss_count - 1, next_review_at = ?
+       WHERE id = ?`,
+    ).run(next, wa.id);
+  }
+}

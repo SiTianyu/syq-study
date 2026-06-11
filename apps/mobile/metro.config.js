@@ -13,5 +13,11 @@ config.resolver.nodeModulesPaths = [
   path.resolve(workspaceRoot, 'node_modules'),
 ];
 config.resolver.disableHierarchicalLookup = true;
+config.resolver.unstable_enablePackageExports = true;
+config.resolver.extraNodeModules = {
+  ...config.resolver.extraNodeModules,
+  'heic-to': path.resolve(workspaceRoot, 'node_modules/heic-to'),
+  heic2any: path.resolve(workspaceRoot, 'node_modules/heic2any'),
+};
 
 module.exports = config;

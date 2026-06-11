@@ -213,6 +213,12 @@ docker run -d \
   syq-study-api:latest
 ```
 
+> **二期+ LLM**：图片导入 / 作业批改要调 LLM，须把 provider 的 key 一起 `-e` 进容器（key 不进 App，只在 NAS）。二选一：
+> - 默认豆包：`-e LLM_PROVIDER=doubao -e ARK_API_KEY=xxx -e ARK_MODEL=doubao-seed-2-0-pro`
+> - 备用 Qwen（公司网络拦截火山方舟时）：`-e LLM_PROVIDER=qwen -e DASHSCOPE_API_KEY=xxx -e QWEN_MODEL=qwen3-vl-plus`
+>
+> base URL 有内置默认值，通常不必传。
+
 等价对照表：
 
 | compose | 等价 docker 命令 |

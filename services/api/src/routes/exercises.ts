@@ -34,8 +34,9 @@ export async function registerExerciseRoutes(app: FastifyInstance): Promise<void
     if (useReview) {
       const due = app.db
         .prepare(
-          `SELECT char_id FROM wrong_answers
-           WHERE student_id = ? AND resolved_at IS NULL AND next_review_at <= datetime('now')
+          `SELECT char_id FROM wrong_records
+           WHERE student_id = ? AND char_id IS NOT NULL AND resolved_at IS NULL
+             AND next_review_at <= datetime('now')
            ORDER BY next_review_at ASC LIMIT 1`,
         )
         .get(q.studentId) as WrongRow | undefined;

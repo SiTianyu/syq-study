@@ -64,7 +64,7 @@ export default function LibraryImport() {
     setLoading(true);
     setError(null);
     try {
-      const preview = await api.extractFromImage(img.data, {
+      const preview = await api.extractFromImage(img, {
         grade: student.grade,
         term: student.term,
         unit: 1,
@@ -87,7 +87,11 @@ export default function LibraryImport() {
 
       <Text style={styles.sectionTitle}>图片识别</Text>
       <Text style={styles.hint}>拍照或上传课本页，AI 提取生字后可在下一步编辑确认</Text>
-      <ImagePicker onPick={(img) => void onImagePicked(img)} disabled={loading} />
+      <ImagePicker
+        onPick={(img) => void onImagePicked(img)}
+        onError={setError}
+        disabled={loading}
+      />
 
       <Text style={[styles.sectionTitle, styles.mt]}>Markdown 文本</Text>
       <Text style={styles.hint}>按约定格式粘贴，例如：</Text>

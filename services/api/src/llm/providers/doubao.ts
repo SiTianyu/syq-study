@@ -1,33 +1,20 @@
+import type { Exercise } from '@syq/shared';
 import { config } from '../../config.js';
+import type { LlmProvider } from '../index.js';
 import { buildExtractWordListPrompt } from '../prompts/extract-word-list.js';
+import { buildGradeHomeworkPrompt } from '../prompts/grade-homework.js';
+import { chatCompletion } from './openai-compat.js';
 import {
   ExtractedWordListSchema,
+  GradedHomeworkSchema,
   type ExtractFromImageInput,
   type ExtractedWordList,
+  type GenerateSimilarInput,
+  type GradeHomeworkInput,
+  type GradedHomework,
 } from '../types.js';
 
-interface ChatMessage {
-  role: 'system' | 'user' | 'assistant';
-  content: string | ContentPart[];
-}
-
-type ContentPart =
-  | { type: 'text'; text: string }
-  | { type: 'image_url'; image_url: { url: string } };
-
-interface ChatCompletionResponse {
-  choices?: Array<{ message?: { content?: string } }>;
-  error?: { message?: string };
-}
-
-const MAX_RETRIES = 3;
-const TIMEOUT_MS = 60_000;
-
-async function sleep(ms: number): Promise<void> {
-  await new Promise((r) => setTimeout(r, ms));
-}
-
-export class DoubaoProvider {
+export class DoubaoProvider implements LlmProvider {
   private get apiKey(): string {
     const key = config.ARK_API_KEY;
     if (!key) {
@@ -37,50 +24,17 @@ export class DoubaoProvider {
   }
 
   private async chat(
-    messages: ChatMessage[],
+    messages: Parameters<typeof chatCompletion>[0]['messages'],
     opts: { temperature?: number; jsonObject?: boolean } = {},
   ): Promise<string> {
-    const url = `${config.ARK_BASE_URL.replace(/\/$/, '')}/chat/completions`;
-    const body: Record<string, unknown> = {
+    return chatCompletion({
+      baseUrl: config.ARK_BASE_URL,
+      apiKey: this.apiKey,
       model: config.ARK_MODEL,
       messages,
-      temperature: opts.temperature ?? 0,
-    };
-    if (opts.jsonObject) {
-      body.response_format = { type: 'json_object' };
-    }
-
-    let lastErr: Error | null = null;
-    for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-      try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${this.apiKey}`,
-          },
-          body: JSON.stringify(body),
-          signal: controller.signal,
-        });
-        const data = (await res.json()) as ChatCompletionResponse;
-        if (!res.ok) {
-          throw new Error(data.error?.message ?? `LLM HTTP ${res.status}`);
-        }
-        const content = data.choices?.[0]?.message?.content;
-        if (!content) throw new Error('LLM returned empty content');
-        return content;
-      } catch (err) {
-        lastErr = err instanceof Error ? err : new Error(String(err));
-        if (attempt < MAX_RETRIES - 1) {
-          await sleep(500 * 2 ** attempt);
-        }
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-    throw lastErr ?? new Error('LLM request failed');
+      ...(opts.temperature !== undefined ? { temperature: opts.temperature } : {}),
+      ...(opts.jsonObject !== undefined ? { jsonObject: opts.jsonObject } : {}),
+    });
   }
 
   async extractFromImage(input: ExtractFromImageInput): Promise<ExtractedWordList> {
@@ -116,5 +70,44 @@ export class DoubaoProvider {
     } catch {
       return await run(0);
     }
+  }
+
+  async gradeHomework(input: GradeHomeworkInput): Promise<GradedHomework> {
+    const dataUrl = `data:${input.mimeType};base64,${input.image.toString('base64')}`;
+    const sysPrompt = buildGradeHomeworkPrompt({
+      grade: input.grade,
+      term: input.term,
+    });
+
+    const run = async () => {
+      const raw = await this.chat(
+        [
+          { role: 'system', content: sysPrompt },
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'text',
+                text: '请批改这张已完成的语文作业，按 JSON 对象格式返回 items 数组。',
+              },
+              { type: 'image_url', image_url: { url: dataUrl } },
+            ],
+          },
+        ],
+        { temperature: 0, jsonObject: true },
+      );
+      const parsed = JSON.parse(raw) as unknown;
+      return GradedHomeworkSchema.parse(parsed);
+    };
+
+    try {
+      return await run();
+    } catch {
+      return await run();
+    }
+  }
+
+  async generateSimilar(_input: GenerateSimilarInput): Promise<Exercise[]> {
+    throw new Error('NOT_IMPLEMENTED_PHASE_4');
   }
 }

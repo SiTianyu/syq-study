@@ -12,17 +12,11 @@ function fieldValue(fields: MultipartFields, name: string): string | undefined {
   return undefined;
 }
 import type { ImportCharEntry, ImportPreview } from '@syq/shared';
+import { formatLlmClientError } from '../llm/errors.js';
 import { extractFromImageCached } from '../llm/index.js';
 import { buildImportPreview } from '../import/upsert.js';
 import { normalizePinyin } from '../import/pinyin.js';
-
-const ALLOWED_MIME = new Set([
-  'image/jpeg',
-  'image/jpg',
-  'image/png',
-  'image/webp',
-  'image/gif',
-]);
+import { imageMimeErrorMessage, resolveImageMime } from '../http/image-mime.js';
 
 export async function registerLlmRoutes(app: FastifyInstance): Promise<void> {
   app.post('/extract-from-image', async (req, reply): Promise<ImportPreview> => {
@@ -49,10 +43,11 @@ export async function registerLlmRoutes(app: FastifyInstance): Promise<void> {
     }
 
     const buf = await data.toBuffer();
-    const mime = data.mimetype || 'image/jpeg';
-    if (!ALLOWED_MIME.has(mime)) {
-      return reply.badRequest(`unsupported mime type: ${mime}`);
+    const resolved = resolveImageMime(data.mimetype, data.filename);
+    if (!resolved.ok) {
+      return reply.badRequest(imageMimeErrorMessage(resolved));
     }
+    const mime = resolved.mime;
 
     try {
       const { result, cacheHit } = await extractFromImageCached(
@@ -70,19 +65,19 @@ export async function registerLlmRoutes(app: FastifyInstance): Promise<void> {
 
       return buildImportPreview(app.db, { grade, term, unit }, entries);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes('LLM_NOT_CONFIGURED')) {
+      const message = formatLlmClientError(err, '图片识别');
+      if (message.includes('LLM 未配置')) {
         return reply.code(503).send({
           statusCode: 503,
           error: 'Service Unavailable',
-          message: 'LLM 未配置：请在服务端设置 ARK_API_KEY',
+          message,
         });
       }
       app.log.error({ err }, 'extract-from-image failed');
       return reply.code(502).send({
         statusCode: 502,
         error: 'Bad Gateway',
-        message: `图片识别失败：${msg}`,
+        message,
       });
     }
   });
@@ -91,7 +86,7 @@ export async function registerLlmRoutes(app: FastifyInstance): Promise<void> {
     return reply.code(501).send({
       statusCode: 501,
       error: 'Not Implemented',
-      message: '举一反三功能将在第三期实现',
+      message: '举一反三功能将在第四期实现',
     });
   });
 }

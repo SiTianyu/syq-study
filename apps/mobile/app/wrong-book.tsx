@@ -1,20 +1,25 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
-import type { WrongAnswer } from '@syq/shared';
+import type { WrongRecord } from '@syq/shared';
 import { api } from '../lib/api';
 import { useStudentStore } from '../store/student';
 
+const SOURCE_LABEL: Record<string, string> = {
+  practice: '练习',
+  homework: '作业',
+};
+
 export default function WrongBook() {
   const student = useStudentStore((s) => s.student);
-  const [items, setItems] = useState<WrongAnswer[]>([]);
+  const [items, setItems] = useState<WrongRecord[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     void (async () => {
       if (!student) return;
       try {
-        const data = await api.wrongAnswers(student.id);
+        const data = await api.wrongRecords(student.id);
         setItems(data);
       } finally {
         setLoading(false);
@@ -37,11 +42,19 @@ export default function WrongBook() {
           keyExtractor={(it) => it.id}
           renderItem={({ item }) => (
             <View style={styles.row}>
-              <Text style={styles.charId}>字 ID: {item.charId.slice(0, 6)}…</Text>
-              <Text style={styles.miss}>错 {item.missCount} 次</Text>
-              <Text style={styles.next}>
-                下次复习: {new Date(item.nextReviewAt).toLocaleString()}
+              <View style={styles.tags}>
+                <Text style={styles.tag}>{SOURCE_LABEL[item.source] ?? item.source}</Text>
+              </View>
+              <Text style={styles.title}>{item.title}</Text>
+              {item.prompt ? (
+                <Text style={styles.prompt} numberOfLines={2}>
+                  {item.prompt}
+                </Text>
+              ) : null}
+              <Text style={styles.answer}>
+                你的答案：{item.givenAnswer || '—'} · 参考：{item.expectedAnswer || '—'}
               </Text>
+              <Text style={styles.miss}>错 {item.missCount} 次</Text>
             </View>
           )}
         />
@@ -59,7 +72,18 @@ const styles = StyleSheet.create({
     borderBottomColor: '#eee',
     gap: 4,
   },
-  charId: { fontSize: 16 },
-  miss: { fontSize: 14, color: '#dc2626' },
-  next: { fontSize: 12, color: '#666' },
+  tags: { flexDirection: 'row', gap: 6 },
+  tag: {
+    fontSize: 12,
+    color: '#1d4ed8',
+    backgroundColor: '#dbeafe',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  title: { fontSize: 17, fontWeight: '600' },
+  prompt: { fontSize: 14, color: '#444' },
+  answer: { fontSize: 13, color: '#555' },
+  miss: { fontSize: 12, color: '#dc2626' },
 });

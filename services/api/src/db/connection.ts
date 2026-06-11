@@ -27,7 +27,7 @@ export function openInMemory(): DB {
   return db;
 }
 
-function applySchema(db: DB): void {
+export function applySchema(db: DB): void {
   const sql = readFileSync(resolve(__dirname, 'schema.sql'), 'utf8');
   db.exec(sql);
 }
