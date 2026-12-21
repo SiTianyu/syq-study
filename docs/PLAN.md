@@ -197,7 +197,7 @@ export interface LlmProvider {
     term: 'first' | 'second';
   }): Promise<ExtractedWordList | ExtractedExercise>;
 
-  // Phase 4: 错题 → 同类新题（第三期作业检查落地后，入参改为 WrongRecord）
+  // 第四期：错题 → 同类新题，已实现，作为诊断 Agent 工具 generate_variants 使用
   generateSimilar(input: {
     wrongRecord: WrongRecord;
     char?: Char;
@@ -301,7 +301,7 @@ QWEN_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
 
 - LLM 只走后端 `LlmProvider`，API key 不进 App；类型进 `packages/shared`。
 - 与二期 `extract-from-image`（字词导入）**路由分离**，缓存 key 分离。
-- V1 **不在 NAS 存作业原图**（叠图用客户端本地图）；第四期「举一反三」本期不接。
+- V1 **不在 NAS 存作业原图**（叠图用客户端本地图）；第四期「诊断 Agent」本期不接。
 
 **本期不做**
 
@@ -326,15 +326,13 @@ QWEN_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
 
 ---
 
-### 第四期 AI 举一反三（1 周）
+### 第四期 学习诊断 Agent（取代原「举一反三」）—— ✅ 已实现
 
-LLM adapter 二期已经搭好（`services/api/src/llm/index.ts` 多 provider + 缓存），第四期只补一个能力：
+详见 [`learning-diagnosis-plan.md`](./learning-diagnosis-plan.md)。错题 → LLM 工具调用循环诊断（知识点 + 错误类型）→ 必要时家长口头追问 → 生成变式题验证；掌握度由程序根据 append-only 评估记录计算。
 
-- 实现 `generateSimilar(wrongRecord, char?, examples): Promise<Exercise[]>`，复用同一 provider 适配层
-- 入参来自 **`wrong_records`**（练习/作业错题均可，不限于组词造句四种模板）；**注意**：题库手动题可能 `charId` 为空，本期需容忍 `char?` 缺省
-- 提示词模板放 `services/api/src/llm/prompts/similar.ts`，`examples` 从同 `(grade, term)` 的 exercise 库里抽 3-5 道作 few-shot
-- 触发：错题本里点「举一反三」按钮才调用，避免按次数烧钱
-- 缓存策略复用 LRU + 24h TTL（key = `wrongRecordId`）
+- `generateSimilar` 现已实现，作为诊断 Agent 的 `generate_variants` 工具使用（`POST /api/llm/generate-similar` 为无状态版）。
+- 同时新增数学学科（Phase A）、知识点与掌握度（Phase B）、评测脚本（Phase D）。
+- 真机 / NAS / 真模型验证待做。
 
 ---
 
@@ -358,7 +356,7 @@ LLM adapter 二期已经搭好（`services/api/src/llm/index.ts` 多 provider + 
 - **第二期** ✅ — 见 §2.3
 - **第三期（作业检查）** — 见 [`homework-check-plan.md`](./homework-check-plan.md) §10（评审通过后再实施）；含 DROP `wrong_answers`、仅 `wrong_records`
 - **第三·五期（题库录题）** — 见 [`question-bank-capture-plan.md`](./question-bank-capture-plan.md) §7：拍照 → LLM 预填 → 入库 → 题库列表显示缩略图 → 重启后图片仍在
-- **第四期（举一反三）** — 错题点「举一反三」→ 拿到 3 道结构合理、难度匹配的新题 → 完整答完 → 入库
+- **第四期（学习诊断）** — 见 [`learning-diagnosis-plan.md`](./learning-diagnosis-plan.md) 验证清单：错题点「诊断」→ 得到知识点 + 错误类型 → 变式题答完 → 画像页掌握度更新
 
 测试策略：MVP 已确认**不写自动化测试**，全部手测 + curl 烟雾验证。第二期碰到的纯函数（Markdown 解析、拼音归一化、LLM 输出 schema 校验、错题相似度）开始补 Vitest 单测；UI 流程持续人工跑。
 

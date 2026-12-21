@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **Phase 1 (MVP)** ✅ shipped. Practice loop, wrong-answer book, NAS deploy all verified end-to-end (iOS Simulator + Expo Web + NAS web). Seed covers 一年级上下册 ~700 字 / 252 词.
 
 **Phase 2 (Import + 多模态 LLM)** ✅ shipped (2026-05):
-- Backend: `POST /api/import/markdown`, `POST /api/import/confirm`, `POST /api/llm/extract-from-image`; LRU+TTL cache; `extractFromImage` live; `generateSimilar` still phase-4 stub (501).
+- Backend: `POST /api/import/markdown`, `POST /api/import/confirm`, `POST /api/llm/extract-from-image`; LRU+TTL cache; `extractFromImage` live; `generateSimilar` was a stub here; implemented in phase C as a diagnosis tool.
 - Frontend: `app/library/{import,preview,add}.tsx` + `ImagePicker` (web drag/paste/HEIC + native picker) + client JPEG compression.
 - Provider: 豆包 `doubao-seed-2-0-pro` (`LLM_PROVIDER=doubao`) + Qwen `qwen3-vl-plus` (`LLM_PROVIDER=qwen`, 阿里云百炼/DashScope, 公司网络拦截火山方舟时的备用; Qwen3-VL 最新代旗舰). Both share `providers/openai-compat.ts`. Deferred: word-level pinyin `''` stub; `LLM_MONTHLY_BUDGET_CNY`; per-`studentId` rate limit.
 
@@ -24,7 +24,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `extractQuestions` added to `LlmProvider` (both providers). Schema change was destructive (CHECK constraint) → required `pnpm --filter @syq/api reset --seed`.
 - Device/NAS verification still pending (same as phase 3) — checklist in the plan doc §7.
 
-**Phase 4 (举一反三)** not started. `generateSimilar` uses `WrongRecord` (501 until phase 4); note phase-3.5 manual questions may have a null `charId`.
+**Phases A–D (学习诊断)** ✅ **implemented (2026-12)**; device/NAS/real-model verification pending — plan and checklist in [`docs/learning-diagnosis-plan.md`](docs/learning-diagnosis-plan.md). A: math subject; B: knowledge points + append-only assessments + program-computed mastery + profile screen; C: tool-calling diagnosis agent (`services/api/src/agent`) + diagnosis screens; D: `pnpm --filter @syq/api eval:diagnosis` (20 hand-labelled cases, `--dry` for plumbing). Replaces the old 举一反三 phase 4; `generateSimilar` is now the `generate_variants` tool. Mastery counts one row per wrong record+prompt (parent > llm > rule), so a diagnosis supersedes the capture-time row. Phase-3.5 manual questions may have a null `charId`.
 
 Read `docs/PLAN.md` for architecture and the phased rollout. `docs/ai-plan.md` for the AI / multimodal-LLM subsystem (Doubao / Volc Ark). `docs/homework-check-plan.md` for homework grading. `docs/question-bank-capture-plan.md` for 题库 capture. `docs/nas-deployment.md` covers Docker + network access (Tailscale, etc.). `README.md` covers local dev workflow including MCP-driven debugging.
 
@@ -71,6 +71,14 @@ Data model has three levels — **字 (char) → 词 (word) → 句 (sentence)**
 - **Image persistence is deliberately asymmetric.** Homework photos are *not* stored (only a sha256, used as the LLM cache key); question-bank photos *are*. A decision, not an oversight — don't unify them.
 - **Adding an LLM capability = four coordinated edits**, following `extractQuestions` as the template: method on `LlmProvider` (`llm/index.ts`) + a `*Cached` wrapper with its own LRU in `llm/cache.ts` (key = sha256(image)+grade+term) + prompt builder in `llm/prompts/` + zod schema in `llm/types.ts` validating model output. Each provider implements the method itself over the shared transport in `providers/openai-compat.ts` (`chatCompletion`, `stripJsonFence`) — Doubao passes `jsonObject: true`, Qwen must strip fences, so the ~35 lines of near-duplication are intentional. Both wrap the call in a `run()` that is retried once.
 - **LLM route error contract**: `formatLlmClientError(err, action)` (`llm/errors.ts`) → **503** when the message contains `LLM 未配置`, **502** otherwise, with parent-facing Chinese text naming the right key/host per provider. Used by `routes/{questions,homework-reviews,llm}.ts`; new LLM routes should match.
+- **Subject is a first-class field** (`chinese | math` on `wrong_records`, knowledge points, prompts). LLM cache keys include subject.
+- **Agent tool convention**: one file per tool under `services/api/src/agent/tools/`, zod `parameters`, registered in `tools/index.ts`. Recoverable model mistakes return `{type:'error'}` so the model can retry.
+- **Mastery is computed only by the program** (`learning/mastery.ts`) from `assessment_records` and is never exposed to the agent. `assessment_records` is **append-only** — corrections add a `diagnosed_by='parent'` row, never an update.
+- **`runAgentTurn` is uncached** — the exception to the four-edit cache rule (stateful; a hit would replay a stale step).
+- **AI understands, program verifies** for math: answers and variant questions are re-checked by the arithmetic verifier, not trusted from the model.
+- **`ARK_TOOLS_MODE` / `QWEN_TOOLS_MODE`** (`native` default, `json` = emulated tool calls) if a provider's function calling misbehaves.
+- **Eval script is not in vitest**: `src/eval/run-diagnosis.ts` calls real models; only `diagnosis-cases.test.ts` (case validation) runs in the suite. Don't run it casually — it costs money.
+- **Schema is additive for phases A–D** (new tables only; no reset needed). `applySchema` upserts the knowledge-point seed on every start.
 
 ## Workflow (overrides global CLAUDE.md)
 

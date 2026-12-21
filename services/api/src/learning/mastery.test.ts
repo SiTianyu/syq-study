@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyParentOverrides,
+  applyDiagnosisOverrides,
   computeMastery,
   evidenceScore,
   evidenceWeight,
@@ -72,11 +72,11 @@ describe('evidenceWeight', () => {
   });
 });
 
-describe('applyParentOverrides', () => {
+describe('applyDiagnosisOverrides', () => {
   it('parent row replaces the rule/llm row for the same wrong_record_id + prompt', () => {
     const llm = ev({ wrongRecordId: 'w1', prompt: 'a', isCorrect: false, diagnosedBy: 'llm' });
     const parent = ev({ wrongRecordId: 'w1', prompt: 'a', isCorrect: true, diagnosedBy: 'parent' });
-    expect(applyParentOverrides([llm, parent])).toEqual([parent]);
+    expect(applyDiagnosisOverrides([llm, parent])).toEqual([parent]);
   });
 
   it.each([
@@ -86,13 +86,21 @@ describe('applyParentOverrides', () => {
   ])('keeps the original when %s', (_n, over) => {
     const original = ev({ ...over, diagnosedBy: 'rule' });
     const parent = ev({ wrongRecordId: 'w1', prompt: 'a', diagnosedBy: 'parent' });
-    expect(applyParentOverrides([original, parent])).toHaveLength(2);
+    expect(applyDiagnosisOverrides([original, parent])).toHaveLength(2);
+  });
+
+  it('llm row replaces the capture-time rule row, and parent replaces llm', () => {
+    const rule = ev({ wrongRecordId: 'w1', prompt: 'a', diagnosedBy: 'rule' });
+    const llm = ev({ wrongRecordId: 'w1', prompt: 'a', diagnosedBy: 'llm' });
+    const parent = ev({ wrongRecordId: 'w1', prompt: 'a', diagnosedBy: 'parent' });
+    expect(applyDiagnosisOverrides([rule, llm])).toEqual([llm]);
+    expect(applyDiagnosisOverrides([rule, llm, parent])).toEqual([parent]);
   });
 
   it('parent rows without a wrong record never suppress anything', () => {
     const a = ev({ wrongRecordId: null, diagnosedBy: 'parent' });
     const b = ev({ wrongRecordId: null, diagnosedBy: 'rule' });
-    expect(applyParentOverrides([a, b])).toHaveLength(2);
+    expect(applyDiagnosisOverrides([a, b])).toHaveLength(2);
   });
 });
 

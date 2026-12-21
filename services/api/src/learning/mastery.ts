@@ -53,23 +53,28 @@ export function evidenceWeight(e: Evidence, now: Date): number {
   );
 }
 
+const DIAGNOSER_RANK: Record<DiagnosedBy, number> = { rule: 0, llm: 1, parent: 2 };
+
 /**
- * A parent-corrected row replaces any non-parent row for the same
- * wrong_record_id + prompt. Both stay stored; only the computation skips the
- * superseded one.
+ * Per wrong_record_id + prompt, only the highest-ranked diagnoser counts
+ * (parent > llm > rule), so the agent's diagnosis supersedes the capture-time
+ * row instead of counting the same miss twice. Superseded rows stay stored;
+ * only the computation skips them.
  */
-export function applyParentOverrides(rows: readonly Evidence[]): Evidence[] {
+export function applyDiagnosisOverrides(rows: readonly Evidence[]): Evidence[] {
   const key = (e: Evidence) => `${e.wrongRecordId}\u0000${e.prompt}`;
-  const overridden = new Set(
-    rows.filter((e) => e.diagnosedBy === 'parent' && e.wrongRecordId !== null).map(key),
-  );
+  const best = new Map<string, number>();
+  for (const e of rows) {
+    if (e.wrongRecordId === null) continue;
+    best.set(key(e), Math.max(best.get(key(e)) ?? 0, DIAGNOSER_RANK[e.diagnosedBy]));
+  }
   return rows.filter(
-    (e) => e.diagnosedBy === 'parent' || e.wrongRecordId === null || !overridden.has(key(e)),
+    (e) => e.wrongRecordId === null || DIAGNOSER_RANK[e.diagnosedBy] === best.get(key(e)),
   );
 }
 
 export function computeMastery(rows: readonly Evidence[], now: Date): MasteryResult {
-  const latest = applyParentOverrides(rows)
+  const latest = applyDiagnosisOverrides(rows)
     .map((e) => ({ e, t: parseTimestamp(e.createdAt) }))
     // Same-instant ties fall back to id so the result is deterministic.
     .sort((a, b) => b.t - a.t || (a.e.id < b.e.id ? 1 : -1))
