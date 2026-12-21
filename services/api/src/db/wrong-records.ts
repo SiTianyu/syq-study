@@ -75,7 +75,8 @@ function practiceTitle(charGlyph: string | null, questionType: string): string {
   return charGlyph ? `${label}：${charGlyph}` : label;
 }
 
-export function recordPracticeMiss(db: DB, input: PracticeMissInput): void {
+/** Returns the id of the created or updated wrong_records row. */
+export function recordPracticeMiss(db: DB, input: PracticeMissInput): string {
   const charRow = db
     .prepare('SELECT char FROM chars WHERE id = ?')
     .get(input.charId) as { char: string } | undefined;
@@ -112,16 +113,17 @@ export function recordPracticeMiss(db: DB, input: PracticeMissInput): void {
       input.expectedAnswer,
       existing.id,
     );
-    return;
+    return existing.id;
   }
 
+  const id = nanoid(12);
   db.prepare(
     `INSERT INTO wrong_records
      (id, student_id, source, subject, question_type, title, prompt, given_answer, expected_answer,
       char_id, attempt_id, next_review_at)
      VALUES (?, ?, 'practice', 'chinese', ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
-    nanoid(12),
+    id,
     input.studentId,
     input.questionType,
     title,
@@ -132,6 +134,7 @@ export function recordPracticeMiss(db: DB, input: PracticeMissInput): void {
     input.attemptId,
     nextReview,
   );
+  return id;
 }
 
 export function recordPracticeCorrect(db: DB, studentId: string, charId: string): void {

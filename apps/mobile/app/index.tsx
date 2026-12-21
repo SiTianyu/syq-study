@@ -63,6 +63,13 @@ export default function Home() {
         </Pressable>
       </Link>
 
+      <Link href={'/profile' as Href} asChild>
+        <Pressable style={styles.card}>
+          <Text style={styles.cardTitle}>能力档案</Text>
+          <Text style={styles.cardSub}>各知识点掌握情况 · 红黄绿一目了然</Text>
+        </Pressable>
+      </Link>
+
       <Link href={'/library/import' as Href} asChild>
         <Pressable style={styles.card}>
           <Text style={styles.cardTitle}>字词库 · 导入</Text>

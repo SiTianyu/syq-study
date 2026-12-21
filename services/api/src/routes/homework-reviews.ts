@@ -2,12 +2,14 @@ import { createHash } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { nanoid } from 'nanoid';
 import { z } from 'zod';
-import type { Bbox, HomeworkReview, HomeworkReviewItem } from '@syq/shared';
+import type { Bbox, HomeworkReview, HomeworkReviewItem, Subject } from '@syq/shared';
 import { imageMimeErrorMessage, resolveImageMime } from '../http/image-mime.js';
 import { fieldValue } from '../http/multipart-fields.js';
 import { formatLlmClientError } from '../llm/errors.js';
 import { gradeHomeworkCached } from '../llm/index.js';
+import { appendAssessment } from '../db/assessments.js';
 import { reconcileMathItems } from '../math/reconcile.js';
+import { mapToKnowledgePoint } from '../questions/knowledge-point-mapping.js';
 import { parseSubject, questionTitle, resolveCharId } from '../questions/metadata.js';
 
 interface ReviewRow {
@@ -266,11 +268,10 @@ export async function registerHomeworkReviewRoutes(app: FastifyInstance): Promis
       return reply.badRequest('review already confirmed or cancelled');
     }
 
-    const wrongItems = app.db
-      .prepare(
-        `SELECT * FROM homework_review_items WHERE review_id = ? AND is_correct = 0 ORDER BY sort_index`,
-      )
+    const allItems = app.db
+      .prepare(`SELECT * FROM homework_review_items WHERE review_id = ? ORDER BY sort_index`)
       .all(id) as ItemRow[];
+    const wrongItems = allItems.filter((item) => item.is_correct === 0);
 
     const nextReview = new Date(Date.now() + 10 * 60 * 1000).toISOString();
     const insertWrong = app.db.prepare(
@@ -281,9 +282,12 @@ export async function registerHomeworkReviewRoutes(app: FastifyInstance): Promis
     );
 
     const tx = app.db.transaction(() => {
+      const wrongRecordIds = new Map<string, string>();
       for (const item of wrongItems) {
+        const wrongId = nanoid(12);
+        wrongRecordIds.set(item.id, wrongId);
         insertWrong.run(
-          nanoid(12),
+          wrongId,
           review.student_id,
           review.subject,
           item.question_type,
@@ -295,6 +299,28 @@ export async function registerHomeworkReviewRoutes(app: FastifyInstance): Promis
           item.id,
           nextReview,
         );
+      }
+      // Correct items are evidence too, so mastery isn't built from mistakes alone.
+      for (const item of allItems) {
+        appendAssessment(app.db, {
+          studentId: review.student_id,
+          knowledgePointId: mapToKnowledgePoint({
+            subject: review.subject as Subject,
+            questionType: item.question_type,
+            grade: review.grade,
+            term: review.term,
+            prompt: item.prompt,
+          }),
+          subject: review.subject as Subject,
+          source: 'homework',
+          wrongRecordId: wrongRecordIds.get(item.id) ?? null,
+          questionType: item.question_type,
+          prompt: item.prompt,
+          givenAnswer: item.student_answer,
+          expectedAnswer: item.expected_answer,
+          isCorrect: item.is_correct === 1,
+          diagnosedBy: 'rule',
+        });
       }
       app.db
         .prepare(

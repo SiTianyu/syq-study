@@ -12,6 +12,7 @@ import type {
   ImportPreview,
   Student,
   StudentInput,
+  StudentProfile,
   Subject,
   WrongRecord,
 } from '@syq/shared';
@@ -71,6 +72,9 @@ export const api = {
     if (opts.subject) q.set('subject', opts.subject);
     return request(`/api/wrong-records?${q.toString()}`);
   },
+
+  studentProfile: (studentId: string, subject: Subject): Promise<StudentProfile> =>
+    request(`/api/students/${encodeURIComponent(studentId)}/profile?subject=${subject}`),
 
   gradeHomework: async (
     image: PickedImage,

@@ -130,3 +130,55 @@ CREATE TABLE IF NOT EXISTS wrong_records (
 CREATE INDEX IF NOT EXISTS idx_wrong_records_student ON wrong_records (student_id, last_missed_at);
 CREATE INDEX IF NOT EXISTS idx_wrong_records_review ON wrong_records (student_id, next_review_at)
   WHERE resolved_at IS NULL;
+
+-- Phase B: ability profile. Additive only (no change to tables above) so an
+-- existing db picks these up on startup without a reset.
+CREATE TABLE IF NOT EXISTS knowledge_points (
+  id          TEXT PRIMARY KEY,
+  subject     TEXT NOT NULL CHECK (subject IN ('chinese', 'math')),
+  grade       INTEGER,
+  term        TEXT CHECK (term IN ('first', 'second')),
+  name        TEXT NOT NULL,
+  parent_id   TEXT REFERENCES knowledge_points(id) ON DELETE SET NULL,
+  description TEXT NOT NULL DEFAULT '',
+  sort_index  INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_knowledge_points_subject ON knowledge_points (subject, parent_id, sort_index);
+
+-- Append-only evidence log. Rows are never updated or deleted by app code;
+-- a parent correction is a new row with diagnosed_by='parent'.
+CREATE TABLE IF NOT EXISTS assessment_records (
+  id                 TEXT PRIMARY KEY,
+  student_id         TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  knowledge_point_id TEXT NOT NULL REFERENCES knowledge_points(id),
+  subject            TEXT NOT NULL CHECK (subject IN ('chinese', 'math')),
+  source             TEXT NOT NULL CHECK (source IN ('practice', 'homework', 'manual', 'variant', 'probe')),
+  wrong_record_id    TEXT REFERENCES wrong_records(id) ON DELETE SET NULL,
+  question_type      TEXT NOT NULL,
+  prompt             TEXT NOT NULL DEFAULT '',
+  given_answer       TEXT NOT NULL DEFAULT '',
+  expected_answer    TEXT NOT NULL DEFAULT '',
+  is_correct         INTEGER NOT NULL CHECK (is_correct IN (0, 1)),
+  independent        INTEGER NOT NULL DEFAULT 1 CHECK (independent IN (0, 1)),
+  hint_count         INTEGER NOT NULL DEFAULT 0 CHECK (hint_count >= 0),
+  difficulty         INTEGER NOT NULL DEFAULT 2 CHECK (difficulty BETWEEN 1 AND 3),
+  error_type         TEXT CHECK (error_type IN ('concept', 'method', 'reasoning', 'calculation', 'reading', 'transfer', 'unknown')),
+  evidence           TEXT NOT NULL DEFAULT '',
+  diagnosed_by       TEXT NOT NULL CHECK (diagnosed_by IN ('rule', 'llm', 'parent')),
+  created_at         TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS idx_assessment_student ON assessment_records (student_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_assessment_kp ON assessment_records (knowledge_point_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_assessment_student_kp ON assessment_records (student_id, knowledge_point_id, created_at);
+
+-- Derived from assessment_records; only learning/mastery code writes it.
+CREATE TABLE IF NOT EXISTS mastery_records (
+  student_id         TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  knowledge_point_id TEXT NOT NULL REFERENCES knowledge_points(id),
+  mastery_score      REAL NOT NULL CHECK (mastery_score BETWEEN 0 AND 100),
+  confidence         REAL NOT NULL CHECK (confidence BETWEEN 0 AND 1),
+  evidence_count     INTEGER NOT NULL,
+  last_assessment_id TEXT REFERENCES assessment_records(id),
+  updated_at         TEXT NOT NULL,
+  PRIMARY KEY (student_id, knowledge_point_id)
+);

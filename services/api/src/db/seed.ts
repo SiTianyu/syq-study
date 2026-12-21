@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { nanoid } from 'nanoid';
+import { seedKnowledgePoints } from '../learning/knowledge-points.js';
 import { openDatabase, type DB } from './connection.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -24,7 +25,7 @@ interface SeedFile {
 }
 
 export function seedDatabase(db: DB): { chars: number; words: number } {
-  const files = readdirSync(SEED_DIR).filter((f) => f.endsWith('.json'));
+  const files = readdirSync(SEED_DIR).filter((f) => f.endsWith('.json') && f !== 'knowledge-points.json');
 
   let charCount = 0;
   let wordCount = 0;
@@ -84,6 +85,8 @@ export function seedDatabase(db: DB): { chars: number; words: number } {
     const seed = JSON.parse(readFileSync(path, 'utf8')) as SeedFile;
     tx(seed);
   }
+
+  seedKnowledgePoints(db);
 
   return { chars: charCount, words: wordCount };
 }

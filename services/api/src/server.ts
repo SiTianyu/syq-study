@@ -18,6 +18,7 @@ import { registerHomeworkReviewRoutes } from './routes/homework-reviews.js';
 import { registerImageRoutes } from './routes/images.js';
 import { registerImportRoutes } from './routes/import.js';
 import { registerLlmRoutes } from './routes/llm.js';
+import { registerProfileRoutes } from './routes/profile.js';
 import { registerQuestionRoutes } from './routes/questions.js';
 
 declare module 'fastify' {
@@ -56,6 +57,7 @@ export async function buildServer(options: BuildOptions = {}): Promise<FastifyIn
   app.get('/health', async () => ({ ok: true, ts: new Date().toISOString() }));
 
   await app.register(registerStudentRoutes, { prefix: '/api/students' });
+  await app.register(registerProfileRoutes, { prefix: '/api/students' });
   await app.register(registerCharRoutes, { prefix: '/api/chars' });
   await app.register(registerWordRoutes, { prefix: '/api/words' });
   await app.register(registerExerciseRoutes, { prefix: '/api/exercises' });

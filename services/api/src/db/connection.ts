@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config } from '../config.js';
+import { seedKnowledgePoints } from '../learning/knowledge-points.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -30,4 +31,7 @@ export function openInMemory(): DB {
 export function applySchema(db: DB): void {
   const sql = readFileSync(resolve(__dirname, 'schema.sql'), 'utf8');
   db.exec(sql);
+  // Reference data that assessment rows point at; loading it here means an
+  // existing db gets it on startup without a reset or a manual seed step.
+  seedKnowledgePoints(db);
 }

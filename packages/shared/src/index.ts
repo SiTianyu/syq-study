@@ -6,3 +6,4 @@ export * from './wrong-record.js';
 export * from './homework.js';
 export * from './import.js';
 export * from './question-bank.js';
+export * from './learning.js';

@@ -13,4 +13,7 @@ export interface Attempt {
   attemptedAt: string;
 }
 
-export type AttemptInput = Omit<Attempt, 'id' | 'attemptedAt'>;
+export type AttemptInput = Omit<Attempt, 'id' | 'attemptedAt'> & {
+  hintCount?: number;
+  difficulty?: 1 | 2 | 3;
+};

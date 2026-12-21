@@ -2,12 +2,14 @@ import type { FastifyInstance } from 'fastify';
 import { nanoid } from 'nanoid';
 import { z } from 'zod';
 import type { ExtractQuestionsResult, ExtractedQuestion, WrongRecord } from '@syq/shared';
+import { appendAssessment } from '../db/assessments.js';
 import { toWrongRecord, type WrongRow } from '../db/wrong-records.js';
 import { imageMimeErrorMessage, resolveImageMime } from '../http/image-mime.js';
 import { fieldValue } from '../http/multipart-fields.js';
 import { saveImage } from '../images/store.js';
 import { formatLlmClientError } from '../llm/errors.js';
 import { extractQuestionsCached } from '../llm/index.js';
+import { mapToKnowledgePoint } from '../questions/knowledge-point-mapping.js';
 import { parseSubject, questionTitle, resolveCharId } from '../questions/metadata.js';
 
 interface StudentRow {
@@ -138,6 +140,26 @@ export async function registerQuestionRoutes(app: FastifyInstance): Promise<void
           imageId,
           nextReview,
         );
+        // Captured as a wrong question, so it counts as a miss.
+        appendAssessment(app.db, {
+          studentId: student.id,
+          knowledgePointId: mapToKnowledgePoint({
+            subject,
+            questionType: q.questionType,
+            grade: student.grade,
+            term: student.term,
+            prompt: q.prompt,
+          }),
+          subject,
+          source: 'manual',
+          wrongRecordId: id,
+          questionType: q.questionType,
+          prompt: q.prompt,
+          givenAnswer: '',
+          expectedAnswer: q.expectedAnswer,
+          isCorrect: false,
+          diagnosedBy: 'rule',
+        });
       }
     });
     tx();

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { nanoid } from 'nanoid';
 import type { HomeworkReview, WrongRecord } from '@syq/shared';
-import { openInMemory } from '../db/connection.js';
+import { openInMemory, type DB } from '../db/connection.js';
 import { buildServer } from '../server.js';
 
 const STUDENT_ID = 'stu-test';
@@ -33,6 +33,7 @@ function multipart(boundary: string, fields: Array<[string, string]>, data: Buff
 
 describe('homework-reviews subject handling', () => {
   let app: FastifyInstance;
+  let db: DB;
 
   beforeAll(async () => {
     gradeHomework.mockImplementation(async () => ({
@@ -54,7 +55,7 @@ describe('homework-reviews subject handling', () => {
         },
       ],
     }));
-    const db = openInMemory();
+    db = openInMemory();
     db.prepare('INSERT INTO students (id, name, age, grade, term) VALUES (?, ?, ?, ?, ?)').run(
       STUDENT_ID,
       '测试',
@@ -103,6 +104,23 @@ describe('homework-reviews subject handling', () => {
     const records = list.json() as WrongRecord[];
     expect(records).toHaveLength(1);
     expect(records[0]).toMatchObject({ subject: 'math', source: 'homework', charId: null });
+
+    // Confirm also records evidence for correct items, linking only the wrong one.
+    const assessments = db
+      .prepare(
+        `SELECT knowledge_point_id, is_correct, wrong_record_id, source, diagnosed_by
+         FROM assessment_records WHERE student_id = ? ORDER BY is_correct`,
+      )
+      .all(STUDENT_ID);
+    expect(assessments).toEqual([
+      { knowledge_point_id: 'math.g1.add20', is_correct: 0, wrong_record_id: records[0]!.id, source: 'homework', diagnosed_by: 'rule' },
+      { knowledge_point_id: 'math.g1.add20', is_correct: 1, wrong_record_id: null, source: 'homework', diagnosed_by: 'rule' },
+    ]);
+    expect(
+      db
+        .prepare('SELECT mastery_score, evidence_count FROM mastery_records WHERE student_id = ?')
+        .get(STUDENT_ID),
+    ).toEqual({ mastery_score: 50, evidence_count: 2 });
   });
 
   it('chinese (default) leaves the LLM verdict untouched, and the same image does not share a cache entry across subjects', async () => {

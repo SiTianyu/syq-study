@@ -1,0 +1,332 @@
+[
+  {
+    "id": "chinese",
+    "subject": "chinese",
+    "grade": null,
+    "term": null,
+    "name": "语文",
+    "parentId": null,
+    "description": "语文能力总览",
+    "sortIndex": 0
+  },
+  {
+    "id": "math",
+    "subject": "math",
+    "grade": null,
+    "term": null,
+    "name": "数学",
+    "parentId": null,
+    "description": "数学能力总览",
+    "sortIndex": 1
+  },
+  {
+    "id": "chinese.g1",
+    "subject": "chinese",
+    "grade": 1,
+    "term": null,
+    "name": "一年级语文",
+    "parentId": "chinese",
+    "description": "一年级语文能力",
+    "sortIndex": 1
+  },
+  {
+    "id": "chinese.g1.pinyin",
+    "subject": "chinese",
+    "grade": 1,
+    "term": null,
+    "name": "拼音",
+    "parentId": "chinese.g1",
+    "description": "声母、韵母、整体认读音节，拼读与看拼音写词语",
+    "sortIndex": 0
+  },
+  {
+    "id": "chinese.g1.literacy",
+    "subject": "chinese",
+    "grade": 1,
+    "term": null,
+    "name": "识字·生字",
+    "parentId": "chinese.g1",
+    "description": "认读与书写生字，字音字形，听写默写",
+    "sortIndex": 1
+  },
+  {
+    "id": "chinese.g1.words",
+    "subject": "chinese",
+    "grade": 1,
+    "term": null,
+    "name": "组词·词语",
+    "parentId": "chinese.g1",
+    "description": "用生字组词，积累和理解词语",
+    "sortIndex": 2
+  },
+  {
+    "id": "chinese.g1.homophone",
+    "subject": "chinese",
+    "grade": 1,
+    "term": null,
+    "name": "同音字辨析",
+    "parentId": "chinese.g1",
+    "description": "区分同音字、形近字，结合语境选字",
+    "sortIndex": 3
+  },
+  {
+    "id": "chinese.g1.sentence",
+    "subject": "chinese",
+    "grade": 1,
+    "term": null,
+    "name": "句子·造句",
+    "parentId": "chinese.g1",
+    "description": "语境填空、通顺的句子、造句与标点",
+    "sortIndex": 4
+  },
+  {
+    "id": "chinese.g1.reading",
+    "subject": "chinese",
+    "grade": 1,
+    "term": null,
+    "name": "阅读",
+    "parentId": "chinese.g1",
+    "description": "朗读、课文与短文的理解",
+    "sortIndex": 5
+  },
+  {
+    "id": "chinese.g2",
+    "subject": "chinese",
+    "grade": 2,
+    "term": null,
+    "name": "二年级语文",
+    "parentId": "chinese",
+    "description": "二年级语文能力",
+    "sortIndex": 2
+  },
+  {
+    "id": "chinese.g2.pinyin",
+    "subject": "chinese",
+    "grade": 2,
+    "term": null,
+    "name": "拼音",
+    "parentId": "chinese.g2",
+    "description": "声母、韵母、整体认读音节，拼读与看拼音写词语",
+    "sortIndex": 0
+  },
+  {
+    "id": "chinese.g2.literacy",
+    "subject": "chinese",
+    "grade": 2,
+    "term": null,
+    "name": "识字·生字",
+    "parentId": "chinese.g2",
+    "description": "认读与书写生字，字音字形，听写默写",
+    "sortIndex": 1
+  },
+  {
+    "id": "chinese.g2.words",
+    "subject": "chinese",
+    "grade": 2,
+    "term": null,
+    "name": "组词·词语",
+    "parentId": "chinese.g2",
+    "description": "用生字组词，积累和理解词语",
+    "sortIndex": 2
+  },
+  {
+    "id": "chinese.g2.homophone",
+    "subject": "chinese",
+    "grade": 2,
+    "term": null,
+    "name": "同音字辨析",
+    "parentId": "chinese.g2",
+    "description": "区分同音字、形近字，结合语境选字",
+    "sortIndex": 3
+  },
+  {
+    "id": "chinese.g2.sentence",
+    "subject": "chinese",
+    "grade": 2,
+    "term": null,
+    "name": "句子·造句",
+    "parentId": "chinese.g2",
+    "description": "语境填空、通顺的句子、造句与标点",
+    "sortIndex": 4
+  },
+  {
+    "id": "chinese.g2.reading",
+    "subject": "chinese",
+    "grade": 2,
+    "term": null,
+    "name": "阅读",
+    "parentId": "chinese.g2",
+    "description": "朗读、课文与短文的理解",
+    "sortIndex": 5
+  },
+  {
+    "id": "math.g1",
+    "subject": "math",
+    "grade": 1,
+    "term": null,
+    "name": "一年级数学",
+    "parentId": "math",
+    "description": "一年级数学能力",
+    "sortIndex": 1
+  },
+  {
+    "id": "math.g1.numbers",
+    "subject": "math",
+    "grade": 1,
+    "term": null,
+    "name": "数的认识",
+    "parentId": "math.g1",
+    "description": "20以内、100以内数的认识，数的顺序与比较大小",
+    "sortIndex": 0
+  },
+  {
+    "id": "math.g1.add20",
+    "subject": "math",
+    "grade": 1,
+    "term": null,
+    "name": "20以内加减",
+    "parentId": "math.g1",
+    "description": "10以内及20以内的加减法，含进位加、退位减",
+    "sortIndex": 1
+  },
+  {
+    "id": "math.g1.add100",
+    "subject": "math",
+    "grade": 1,
+    "term": "second",
+    "name": "100以内加减",
+    "parentId": "math.g1",
+    "description": "整十数加减、两位数加减一位数/整十数",
+    "sortIndex": 2
+  },
+  {
+    "id": "math.g1.shapes",
+    "subject": "math",
+    "grade": 1,
+    "term": null,
+    "name": "认识图形",
+    "parentId": "math.g1",
+    "description": "立体图形与平面图形的辨认、分类",
+    "sortIndex": 3
+  },
+  {
+    "id": "math.g1.position",
+    "subject": "math",
+    "grade": 1,
+    "term": null,
+    "name": "位置",
+    "parentId": "math.g1",
+    "description": "上下前后左右、第几",
+    "sortIndex": 4
+  },
+  {
+    "id": "math.g1.clock",
+    "subject": "math",
+    "grade": 1,
+    "term": null,
+    "name": "认识钟表",
+    "parentId": "math.g1",
+    "description": "认识整时、半时",
+    "sortIndex": 5
+  },
+  {
+    "id": "math.g1.rmb",
+    "subject": "math",
+    "grade": 1,
+    "term": "second",
+    "name": "认识人民币",
+    "parentId": "math.g1",
+    "description": "元角分的认识与简单换算",
+    "sortIndex": 6
+  },
+  {
+    "id": "math.g1.solve",
+    "subject": "math",
+    "grade": 1,
+    "term": null,
+    "name": "解决问题",
+    "parentId": "math.g1",
+    "description": "看图列式、用加减法解决生活中的简单问题",
+    "sortIndex": 7
+  },
+  {
+    "id": "math.g2",
+    "subject": "math",
+    "grade": 2,
+    "term": null,
+    "name": "二年级数学",
+    "parentId": "math",
+    "description": "二年级数学能力",
+    "sortIndex": 2
+  },
+  {
+    "id": "math.g2.numbers",
+    "subject": "math",
+    "grade": 2,
+    "term": "second",
+    "name": "数的认识",
+    "parentId": "math.g2",
+    "description": "1000以内、万以内数的认识与比较",
+    "sortIndex": 0
+  },
+  {
+    "id": "math.g2.add100",
+    "subject": "math",
+    "grade": 2,
+    "term": null,
+    "name": "100以内加减",
+    "parentId": "math.g2",
+    "description": "两位数加减两位数，进位加、退位减，连加连减",
+    "sortIndex": 1
+  },
+  {
+    "id": "math.g2.multiply",
+    "subject": "math",
+    "grade": 2,
+    "term": "first",
+    "name": "乘法口诀",
+    "parentId": "math.g2",
+    "description": "乘法的意义，表内乘法与口诀",
+    "sortIndex": 2
+  },
+  {
+    "id": "math.g2.division",
+    "subject": "math",
+    "grade": 2,
+    "term": "second",
+    "name": "表内除法",
+    "parentId": "math.g2",
+    "description": "除法的意义，用乘法口诀求商",
+    "sortIndex": 3
+  },
+  {
+    "id": "math.g2.shapes",
+    "subject": "math",
+    "grade": 2,
+    "term": null,
+    "name": "图形与测量",
+    "parentId": "math.g2",
+    "description": "角的初步认识，长度单位，观察物体",
+    "sortIndex": 4
+  },
+  {
+    "id": "math.g2.time",
+    "subject": "math",
+    "grade": 2,
+    "term": null,
+    "name": "时间",
+    "parentId": "math.g2",
+    "description": "认识时、分、秒，简单的时间计算",
+    "sortIndex": 5
+  },
+  {
+    "id": "math.g2.solve",
+    "subject": "math",
+    "grade": 2,
+    "term": null,
+    "name": "解决问题",
+    "parentId": "math.g2",
+    "description": "用加减乘除解决生活中的问题，两步计算",
+    "sortIndex": 6
+  }
+]
