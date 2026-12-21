@@ -33,16 +33,28 @@ class ApiError extends Error {
   }
 }
 
+// A fetch TypeError means no response at all (backend down); browsers report that as a vague CORS error.
+async function fetchOrExplain(url: string, init: RequestInit, base: string): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (err) {
+    if (err instanceof TypeError) {
+      throw new ApiError(0, `连不上后端 ${base}，请确认 API 已启动，或在设置里检查地址`);
+    }
+    throw err;
+  }
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const base = await getApiUrl();
   if (!base) throw new ApiError(0, 'API URL not configured');
-  const res = await fetch(`${base.replace(/\/$/, '')}${path}`, {
+  const res = await fetchOrExplain(`${base.replace(/\/$/, '')}${path}`, {
     ...init,
     headers: {
-      'Content-Type': 'application/json',
+      ...(init.body != null ? { 'Content-Type': 'application/json' } : {}),
       ...(init.headers ?? {}),
     },
-  });
+  }, base);
   if (!res.ok) {
     const body = await res.text().catch(() => '');
     throw new ApiError(res.status, `${res.status}: ${body || res.statusText}`);
@@ -95,7 +107,7 @@ export const api = {
     appendImageToFormData(form, image);
 
     const url = `${base.replace(/\/$/, '')}/api/homework-reviews/grade`;
-    const res = await fetch(url, { method: 'POST', body: form });
+    const res = await fetchOrExplain(url, { method: 'POST', body: form }, base);
     if (!res.ok) {
       const body = await res.text().catch(() => '');
       throw new ApiError(res.status, `${res.status}: ${body || res.statusText}`);
@@ -156,7 +168,7 @@ export const api = {
     appendImageToFormData(form, image);
 
     const url = `${base.replace(/\/$/, '')}/api/llm/extract-from-image`;
-    const res = await fetch(url, { method: 'POST', body: form });
+    const res = await fetchOrExplain(url, { method: 'POST', body: form }, base);
     if (!res.ok) {
       const body = await res.text().catch(() => '');
       throw new ApiError(res.status, `${res.status}: ${body || res.statusText}`);
@@ -177,7 +189,7 @@ export const api = {
     appendImageToFormData(form, image);
 
     const url = `${base.replace(/\/$/, '')}/api/questions/extract`;
-    const res = await fetch(url, { method: 'POST', body: form });
+    const res = await fetchOrExplain(url, { method: 'POST', body: form }, base);
     if (!res.ok) {
       const body = await res.text().catch(() => '');
       throw new ApiError(res.status, `${res.status}: ${body || res.statusText}`);
@@ -198,7 +210,7 @@ export const api = {
     appendImageToFormData(form, image);
 
     const url = `${base.replace(/\/$/, '')}/api/questions`;
-    const res = await fetch(url, { method: 'POST', body: form });
+    const res = await fetchOrExplain(url, { method: 'POST', body: form }, base);
     if (!res.ok) {
       const body = await res.text().catch(() => '');
       throw new ApiError(res.status, `${res.status}: ${body || res.statusText}`);
