@@ -11,7 +11,10 @@ export async function getApiUrl(): Promise<string | null> {
   // When the Web bundle is served same-origin from the API host (NAS web case),
   // default to the page's origin so users don't have to configure anything.
   if (typeof window !== 'undefined' && typeof window.location !== 'undefined') {
-    return window.location.origin;
+    const { protocol, hostname, port, origin } = window.location;
+    // Expo dev server (8081) never serves the API; split dev runs it on :3000 of the same host.
+    if (port === '8081') return `${protocol}//${hostname}:3000`;
+    return origin;
   }
   return null;
 }
