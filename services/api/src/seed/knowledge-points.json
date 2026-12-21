@@ -266,7 +266,7 @@
     "term": "second",
     "name": "数的认识",
     "parentId": "math.g2",
-    "description": "1000以内、万以内数的认识与比较",
+    "description": "1000以内数的认识、读写与比较",
     "sortIndex": 0
   },
   {
@@ -328,5 +328,385 @@
     "parentId": "math.g2",
     "description": "用加减乘除解决生活中的问题，两步计算",
     "sortIndex": 6
+  },
+  {
+    "id": "math.g2.remainder",
+    "subject": "math",
+    "grade": 2,
+    "term": "second",
+    "name": "有余数的除法",
+    "parentId": "math.g2",
+    "description": "除法的意义（平均分有剩余）、余数一定比除数小、用口诀试商",
+    "sortIndex": 7
+  },
+  {
+    "id": "math.g2.mixed",
+    "subject": "math",
+    "grade": 2,
+    "term": "second",
+    "name": "混合运算",
+    "parentId": "math.g2",
+    "description": "没有括号和有括号的混合运算顺序：先乘除后加减，有括号先算括号",
+    "sortIndex": 8
+  },
+  {
+    "id": "math.g2.numbers10k",
+    "subject": "math",
+    "grade": 2,
+    "term": "second",
+    "name": "万以内数的认识",
+    "parentId": "math.g2",
+    "description": "10000以内数的读写、数位顺序表、大小比较、近似数",
+    "sortIndex": 9
+  },
+  {
+    "id": "math.g2.mass",
+    "subject": "math",
+    "grade": 2,
+    "term": "second",
+    "name": "克和千克",
+    "parentId": "math.g2",
+    "description": "质量单位克与千克的认识，1千克=1000克的换算",
+    "sortIndex": 10
+  },
+  {
+    "id": "math.g2.thinking",
+    "subject": "math",
+    "grade": 2,
+    "term": null,
+    "name": "二年级思维拓展",
+    "parentId": "math.g2",
+    "description": "课本思维拓展/数学广角及奥数风格的题，下分具体题型",
+    "sortIndex": 11
+  },
+  {
+    "id": "math.g2.thinking.pattern",
+    "subject": "math",
+    "grade": 2,
+    "term": null,
+    "name": "找规律",
+    "parentId": "math.g2.thinking",
+    "description": "按图形、数字、颜色的排列找出规律并接着填，先看相邻项的差或重复单元",
+    "sortIndex": 100
+  },
+  {
+    "id": "math.g2.thinking.counting",
+    "subject": "math",
+    "grade": 2,
+    "term": null,
+    "name": "数图形",
+    "parentId": "math.g2.thinking",
+    "description": "数线段、三角形、正方形等：按大小或位置分类有序数，防止重复和遗漏",
+    "sortIndex": 101
+  },
+  {
+    "id": "math.g2.thinking.interval",
+    "subject": "math",
+    "grade": 2,
+    "term": null,
+    "name": "植树与间隔",
+    "parentId": "math.g2.thinking",
+    "description": "两端都种：棵数=间隔数+1，间隔数=棵数−1；先判断是否两端都种、是直线还是围成圈",
+    "sortIndex": 102
+  },
+  {
+    "id": "math.g2.thinking.clever-calc",
+    "subject": "math",
+    "grade": 2,
+    "term": null,
+    "name": "巧算",
+    "parentId": "math.g2.thinking",
+    "description": "凑整、交换结合、拆分，使计算简便",
+    "sortIndex": 103
+  },
+  {
+    "id": "math.g2.thinking.logic",
+    "subject": "math",
+    "grade": 2,
+    "term": null,
+    "name": "简单推理",
+    "parentId": "math.g2.thinking",
+    "description": "根据条件逐步排除、推出结论，如谁说了真话、排队问题",
+    "sortIndex": 104
+  },
+  {
+    "id": "math.g2.thinking.age",
+    "subject": "math",
+    "grade": 2,
+    "term": null,
+    "name": "年龄问题",
+    "parentId": "math.g2.thinking",
+    "description": "年龄差不变，每个人每年都增长相同的岁数",
+    "sortIndex": 105
+  },
+  {
+    "id": "math.g3",
+    "subject": "math",
+    "grade": 3,
+    "term": null,
+    "name": "三年级数学",
+    "parentId": "math",
+    "description": "三年级数学能力",
+    "sortIndex": 3
+  },
+  {
+    "id": "math.g3.time",
+    "subject": "math",
+    "grade": 3,
+    "term": "first",
+    "name": "时分秒",
+    "parentId": "math.g3",
+    "description": "时、分、秒的认识与换算，简单的经过时间计算",
+    "sortIndex": 0
+  },
+  {
+    "id": "math.g3.add10k",
+    "subject": "math",
+    "grade": 3,
+    "term": "first",
+    "name": "万以内加减法",
+    "parentId": "math.g3",
+    "description": "三位数、四位数的加减法，进位加、退位减，估算与验算",
+    "sortIndex": 1
+  },
+  {
+    "id": "math.g3.measure",
+    "subject": "math",
+    "grade": 3,
+    "term": "first",
+    "name": "测量",
+    "parentId": "math.g3",
+    "description": "毫米、分米、千米，吨与千克的认识和单位换算",
+    "sortIndex": 2
+  },
+  {
+    "id": "math.g3.times",
+    "subject": "math",
+    "grade": 3,
+    "term": "first",
+    "name": "倍的认识",
+    "parentId": "math.g3",
+    "description": "求一个数是另一个数的几倍，求一个数的几倍是多少",
+    "sortIndex": 3
+  },
+  {
+    "id": "math.g3.mul1",
+    "subject": "math",
+    "grade": 3,
+    "term": "first",
+    "name": "多位数乘一位数",
+    "parentId": "math.g3",
+    "description": "两三位数乘一位数的笔算，含进位、中间或末尾有0",
+    "sortIndex": 4
+  },
+  {
+    "id": "math.g3.perimeter",
+    "subject": "math",
+    "grade": 3,
+    "term": "first",
+    "name": "长方形和正方形（周长）",
+    "parentId": "math.g3",
+    "description": "周长的意义，长方形/正方形周长的计算与应用",
+    "sortIndex": 5
+  },
+  {
+    "id": "math.g3.fraction",
+    "subject": "math",
+    "grade": 3,
+    "term": "first",
+    "name": "分数的初步认识",
+    "parentId": "math.g3",
+    "description": "几分之一、几分之几，同分母分数比较大小和加减",
+    "sortIndex": 6
+  },
+  {
+    "id": "math.g3.set",
+    "subject": "math",
+    "grade": 3,
+    "term": "first",
+    "name": "集合",
+    "parentId": "math.g3",
+    "description": "用集合图表示重叠部分，求总数时去掉重复计算的部分",
+    "sortIndex": 7
+  },
+  {
+    "id": "math.g3.direction",
+    "subject": "math",
+    "grade": 3,
+    "term": "second",
+    "name": "位置与方向",
+    "parentId": "math.g3",
+    "description": "东南西北及八个方位，路线图的描述",
+    "sortIndex": 8
+  },
+  {
+    "id": "math.g3.div1",
+    "subject": "math",
+    "grade": 3,
+    "term": "second",
+    "name": "除数是一位数的除法",
+    "parentId": "math.g3",
+    "description": "除数是一位数的笔算除法，含有余数、商中间或末尾有0",
+    "sortIndex": 9
+  },
+  {
+    "id": "math.g3.stats",
+    "subject": "math",
+    "grade": 3,
+    "term": "second",
+    "name": "复式统计表",
+    "parentId": "math.g3",
+    "description": "读和填复式统计表，根据数据回答问题",
+    "sortIndex": 10
+  },
+  {
+    "id": "math.g3.mul2",
+    "subject": "math",
+    "grade": 3,
+    "term": "second",
+    "name": "两位数乘两位数",
+    "parentId": "math.g3",
+    "description": "两位数乘两位数的笔算与估算，积的位数",
+    "sortIndex": 11
+  },
+  {
+    "id": "math.g3.area",
+    "subject": "math",
+    "grade": 3,
+    "term": "second",
+    "name": "面积",
+    "parentId": "math.g3",
+    "description": "面积的意义，面积单位平方厘米/平方分米/平方米，长方形正方形面积",
+    "sortIndex": 12
+  },
+  {
+    "id": "math.g3.calendar",
+    "subject": "math",
+    "grade": 3,
+    "term": "second",
+    "name": "年月日",
+    "parentId": "math.g3",
+    "description": "年月日的关系，大小月、平年闰年，24时计时法",
+    "sortIndex": 13
+  },
+  {
+    "id": "math.g3.decimal",
+    "subject": "math",
+    "grade": 3,
+    "term": "second",
+    "name": "小数的初步认识",
+    "parentId": "math.g3",
+    "description": "一位小数的读写、比较大小，简单的小数加减，用于元角分和长度",
+    "sortIndex": 14
+  },
+  {
+    "id": "math.g3.combination",
+    "subject": "math",
+    "grade": 3,
+    "term": "second",
+    "name": "搭配",
+    "parentId": "math.g3",
+    "description": "简单的排列组合，有序不重复地列出所有搭配",
+    "sortIndex": 15
+  },
+  {
+    "id": "math.g3.solve",
+    "subject": "math",
+    "grade": 3,
+    "term": null,
+    "name": "解决问题",
+    "parentId": "math.g3",
+    "description": "用加减乘除解决生活中的问题，两三步计算、一般应用题",
+    "sortIndex": 16
+  },
+  {
+    "id": "math.g3.thinking",
+    "subject": "math",
+    "grade": 3,
+    "term": null,
+    "name": "三年级思维拓展",
+    "parentId": "math.g3",
+    "description": "课本思维拓展/数学广角及奥数风格的题，下分具体题型",
+    "sortIndex": 100
+  },
+  {
+    "id": "math.g3.thinking.pattern",
+    "subject": "math",
+    "grade": 3,
+    "term": null,
+    "name": "找规律",
+    "parentId": "math.g3.thinking",
+    "description": "数列、图形、算式的规律，找出变化规则后推出第n项或接着填",
+    "sortIndex": 100
+  },
+  {
+    "id": "math.g3.thinking.counting",
+    "subject": "math",
+    "grade": 3,
+    "term": null,
+    "name": "数图形",
+    "parentId": "math.g3.thinking",
+    "description": "数线段、角、三角形、长方形：分类有序数，用公式或和的方法防止重复遗漏",
+    "sortIndex": 101
+  },
+  {
+    "id": "math.g3.thinking.interval",
+    "subject": "math",
+    "grade": 3,
+    "term": null,
+    "name": "植树与间隔",
+    "parentId": "math.g3.thinking",
+    "description": "两端都种：棵数=间隔数+1；一端种：棵数=间隔数；两端不种：棵数=间隔数−1；围成圈：棵数=间隔数",
+    "sortIndex": 102
+  },
+  {
+    "id": "math.g3.thinking.sum-diff",
+    "subject": "math",
+    "grade": 3,
+    "term": null,
+    "name": "和差/和倍问题",
+    "parentId": "math.g3.thinking",
+    "description": "已知两数的和与差（或和与倍数）求两数：大数=(和+差)÷2，小数=(和−差)÷2；和倍用线段图",
+    "sortIndex": 103
+  },
+  {
+    "id": "math.g3.thinking.assume",
+    "subject": "math",
+    "grade": 3,
+    "term": null,
+    "name": "假设法（鸡兔同笼）",
+    "parentId": "math.g3.thinking",
+    "description": "假设全是其中一种，算出总数差再除以每只的差，得到另一种的数量",
+    "sortIndex": 104
+  },
+  {
+    "id": "math.g3.thinking.substitution",
+    "subject": "math",
+    "grade": 3,
+    "term": null,
+    "name": "等量代换",
+    "parentId": "math.g3.thinking",
+    "description": "用一种物品换算成另一种，逐步代换求出每样物品的值",
+    "sortIndex": 105
+  },
+  {
+    "id": "math.g3.thinking.period",
+    "subject": "math",
+    "grade": 3,
+    "term": null,
+    "name": "周期问题",
+    "parentId": "math.g3.thinking",
+    "description": "找出循环的周期，用总数÷周期，看余数落在周期的哪一位",
+    "sortIndex": 106
+  },
+  {
+    "id": "math.g3.thinking.logic",
+    "subject": "math",
+    "grade": 3,
+    "term": null,
+    "name": "推理",
+    "parentId": "math.g3.thinking",
+    "description": "根据条件列表排除、推出结论，如真假话、比赛名次、对应关系",
+    "sortIndex": 107
   }
 ]

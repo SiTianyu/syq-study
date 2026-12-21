@@ -13,9 +13,9 @@ describe('diagnosis eval cases', () => {
     }>).map((r) => [r.id, r]),
   );
 
-  it('has 10 chinese and 10 math cases with unique ids', () => {
+  it('has 10 chinese and 20 math cases with unique ids', () => {
     expect(cases.filter((c) => c.subject === 'chinese')).toHaveLength(10);
-    expect(cases.filter((c) => c.subject === 'math')).toHaveLength(10);
+    expect(cases.filter((c) => c.subject === 'math')).toHaveLength(20);
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
   });
 

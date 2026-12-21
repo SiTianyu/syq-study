@@ -111,10 +111,15 @@ export default function QuestionPreview() {
           <TextInput
             style={styles.input}
             value={q.expectedAnswer}
-            onChangeText={(t) => patch(idx, { expectedAnswer: t })}
+            // Editing the answer is the parent's check, so the warning has done its job.
+            onChangeText={(t) => patch(idx, { expectedAnswer: t, answerUnverified: false })}
             placeholder="可留空"
             placeholderTextColor="#9ca3af"
           />
+          {q.equation ? <Text style={styles.hint}>列式：{q.equation}</Text> : null}
+          {q.answerUnverified ? (
+            <Text style={styles.warn}>答案待核对：列式算出的结果与答案不一致，请检查后修改</Text>
+          ) : null}
 
           {subject === 'chinese' ? (
             <>
@@ -162,6 +167,7 @@ const styles = StyleSheet.create({
   link: { color: '#2563eb' },
   preview: { width: '100%', height: 240, borderRadius: 12, backgroundColor: '#f3f4f6' },
   hint: { fontSize: 14, color: '#6b7280' },
+  warn: { fontSize: 14, color: '#b45309' },
   card: { borderWidth: 1, borderColor: '#e5e7eb', borderRadius: 12, padding: 12, gap: 6 },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   cardIndex: { fontSize: 15, fontWeight: '700' },

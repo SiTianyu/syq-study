@@ -8,6 +8,7 @@ import { fieldValue } from '../http/multipart-fields.js';
 import { formatLlmClientError } from '../llm/errors.js';
 import { gradeHomeworkCached } from '../llm/index.js';
 import { appendAssessment } from '../db/assessments.js';
+import { verifyEquation } from '../math/arithmetic.js';
 import { reconcileMathItems } from '../math/reconcile.js';
 import { mapToKnowledgePoint } from '../questions/knowledge-point-mapping.js';
 import { parseSubject, questionTitle, resolveCharId } from '../questions/metadata.js';
@@ -148,6 +149,12 @@ export async function registerHomeworkReviewRoutes(app: FastifyInstance): Promis
         items = reconciled.items;
         for (const o of reconciled.overrides) {
           app.log.info(o, 'AI understands, program verifies: program verdict overrides LLM');
+        }
+        // Not persisted (no column, by design): the flag only reaches the log here.
+        for (const [i, item] of items.entries()) {
+          if (item.equation && verifyEquation(item.equation, item.expectedAnswer) === 'mismatch') {
+            app.log.warn({ index: i, equation: item.equation, expectedAnswer: item.expectedAnswer }, 'equation disagrees with expected answer');
+          }
         }
       }
 

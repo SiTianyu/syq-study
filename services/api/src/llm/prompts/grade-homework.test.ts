@@ -24,4 +24,10 @@ describe('buildGradeHomeworkPrompt', () => {
     expect(p).toContain('isCorrect');
     expect(p).not.toContain('语文');
   });
+
+  it('math variant knows 思维拓展 and asks for an equation', () => {
+    const p = buildGradeHomeworkPrompt({ grade: 3, term: 'second', subject: 'math' });
+    expect(p).toMatch(/questionType 取值：.*thinking/);
+    expect(p).toContain('equation');
+  });
 });

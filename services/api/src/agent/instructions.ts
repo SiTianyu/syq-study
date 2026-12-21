@@ -25,5 +25,13 @@ export function buildAgentInstructions(input: AgentInstructionInput): string {
 - 掌握度由程序根据多次作答计算，你不能也不需要设置或估计掌握度。
 - 不要编造题目里没有的信息；看不清就说看不清。
 - 如果工具返回错误，按提示修正参数后重试。
-- 步骤有限，不要重复调用同一个工具。`;
+- 步骤有限，不要重复调用同一个工具。${input.subject === 'math' ? THINKING_GUIDE : ''}`;
 }
+
+const THINKING_GUIDE = `
+
+思维拓展题（找规律、数图形、植树、鸡兔同笼、周期、推理等，知识点在“思维拓展”下）：
+- 先判断错因属于哪一类：没读懂题意（reading）、方法没想到（method）、还是算错了（calculation）。
+- 把题目列成算式（或用孩子写的列式），调用 check_answer，prompt 传算式、answer 传孩子的答案，先确认是列式对而算错，还是列式本身就不对，再归因。
+- 方法没想到时 errorType 选 method，不要因为答案错就记成 calculation；孩子的列式和答案不一致才是 calculation。
+- 这类题的知识点要选到具体的叶子（如植树与间隔），不要选“思维拓展”父节点。`;

@@ -11,6 +11,17 @@ describe('SimilarQuestionsSchema', () => {
     ).toBe(false);
   });
 
+  it.each([
+    ['kept', '(20-1)×5=□', '(20-1)×5=□'],
+    ['null becomes absent', null, undefined],
+    ['junk becomes absent', 42, undefined],
+  ])('equation: %s', (_name, equation, want) => {
+    const q = SimilarQuestionsSchema.parse({
+      questions: [{ questionType: 'x', prompt: 'p', expectedAnswer: 'a', difficulty: 1, equation }],
+    }).questions[0]!;
+    expect(q.equation).toBe(want);
+  });
+
   it('coerces and clamps difficulty into 1-3', () => {
     const q = (difficulty: unknown) =>
       SimilarQuestionsSchema.parse({

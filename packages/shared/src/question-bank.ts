@@ -9,6 +9,13 @@ export interface ExtractedQuestion {
   questionType: string;
   prompt: string;
   expectedAnswer: string;
+  /**
+   * Math only: the equation the answer was derived from, e.g. `(20-1)×5=□`.
+   * Word problems and 思维拓展 questions carry one so the program can check the answer.
+   */
+  equation?: string;
+  /** The equation was understood and does not produce `expectedAnswer`; a parent should check it. */
+  answerUnverified?: boolean;
   /** Single related 汉字, if the model can pick one. Used to link a char_id. */
   relatedChar?: string;
   /** Optional location in the source image (0–1 relative). Enables overlay. */

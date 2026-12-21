@@ -20,6 +20,10 @@ export const ExtractedWordListSchema = z.object({
 
 export type ExtractedWordList = z.infer<typeof ExtractedWordListSchema>;
 
+// Models return null or junk for fields that do not apply; losing the whole batch over
+// an optional equation would be worse than losing the equation.
+const EquationSchema = z.string().optional().catch(undefined);
+
 export const BboxSchema = z.object({
   x: z.number().min(0).max(1),
   y: z.number().min(0).max(1),
@@ -33,6 +37,7 @@ export const GradedHomeworkItemSchema = z.object({
   studentAnswer: z.string(),
   expectedAnswer: z.string(),
   isCorrect: z.boolean(),
+  equation: EquationSchema,
   relatedChar: z.string().max(4).optional(),
   bbox: BboxSchema.optional(),
 });
@@ -48,6 +53,7 @@ export const ExtractedQuestionSchema = z.object({
   questionType: z.string().min(1),
   prompt: z.string().min(1),
   expectedAnswer: z.string().default(''),
+  equation: EquationSchema,
   relatedChar: z.string().max(4).optional(),
   bbox: BboxSchema.optional(),
 });
@@ -113,6 +119,7 @@ export const SimilarQuestionSchema = z.object({
   questionType: z.string().min(1),
   prompt: z.string().min(1),
   expectedAnswer: z.string().min(1),
+  equation: EquationSchema,
   // Models sometimes emit 2 as a string or 0/4; clamp rather than reject the batch.
   difficulty: z.coerce
     .number()

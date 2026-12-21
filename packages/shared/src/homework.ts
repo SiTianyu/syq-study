@@ -10,6 +10,7 @@ export type HomeworkQuestionType =
   | 'dictation'
   | 'pinyin-to-char'
   | 'reading'
+  | 'thinking'
   | 'other';
 
 export interface Bbox {

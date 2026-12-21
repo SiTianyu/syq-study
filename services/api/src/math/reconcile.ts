@@ -1,12 +1,12 @@
 import type { GradedHomeworkItem } from '../llm/types.js';
-import { checkArithmetic } from './arithmetic.js';
+import { checkArithmetic, formatExpected, type ArithmeticCheck } from './arithmetic.js';
 
 export interface MathOverride {
   index: number;
   prompt: string;
   llmCorrect: boolean;
   programCorrect: boolean;
-  expected: number;
+  expected: ArithmeticCheck['expected'];
 }
 
 /**
@@ -29,7 +29,7 @@ export function reconcileMathItems(items: GradedHomeworkItem[]): {
       programCorrect: check.correct,
       expected: check.expected,
     });
-    return { ...item, isCorrect: check.correct, expectedAnswer: String(check.expected) };
+    return { ...item, isCorrect: check.correct, expectedAnswer: formatExpected(check.expected) };
   });
   return { items: reconciled, overrides };
 }

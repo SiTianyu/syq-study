@@ -18,4 +18,12 @@ describe('buildExtractQuestionsPrompt', () => {
     expect(p).toContain('口算');
     expect(p).not.toContain('语文');
   });
+
+  it('math variant knows 思维拓展 and asks for an equation', () => {
+    const p = buildExtractQuestionsPrompt({ grade: 3, term: 'first', subject: 'math' });
+    expect(p).toMatch(/questionType 取值：.*thinking/);
+    expect(p).toContain('equation');
+    expect(p).toContain('3……2');
+    expect(buildExtractQuestionsPrompt({ grade: 3, term: 'first' })).not.toContain('thinking');
+  });
 });

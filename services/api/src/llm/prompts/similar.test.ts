@@ -27,6 +27,22 @@ describe('buildSimilarPrompt', () => {
     expect(p).not.toContain('语文');
   });
 
+  it('math lists thinking and asks for an equation, without the thinking-only rules for plain questions', () => {
+    const p = buildSimilarPrompt(base);
+    expect(p).toMatch(/questionType 取值：.*thinking/);
+    expect(p).toContain('equation');
+    expect(p).not.toContain('同一种数学模型');
+  });
+
+  it.each([
+    ['question type', { wrongRecord: { ...base.wrongRecord, questionType: 'thinking' } }],
+    ['knowledge point id', { knowledgePoint: { ...base.knowledgePoint, id: 'math.g3.thinking.interval' } }],
+  ])('thinking questions keep the same model and difficulty (%s)', (_name, patch) => {
+    const p = buildSimilarPrompt({ ...base, grade: 3, ...patch });
+    expect(p).toContain('同一种数学模型');
+    expect(p).toContain('难度不要升级');
+  });
+
   it('chinese uses its own rules', () => {
     const p = buildSimilarPrompt({
       ...base,

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Subject } from '@syq/shared';
-import { checkArithmetic } from '../../math/arithmetic.js';
+import { checkArithmetic, formatExpected } from '../../math/arithmetic.js';
 import { normalizePinyin } from '../../import/pinyin.js';
 import type { AgentTool } from '../types.js';
 
@@ -43,7 +43,7 @@ export function checkAnswer(input: {
   if (input.subject === 'math') {
     const arith = checkArithmetic(input.prompt, input.answer);
     if (arith?.correct !== undefined) {
-      return { verdict: arith.correct ? 'correct' : 'incorrect', expected: String(arith.expected) };
+      return { verdict: arith.correct ? 'correct' : 'incorrect', expected: formatExpected(arith.expected) };
     }
   }
   if (input.expected) {

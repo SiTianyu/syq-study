@@ -1,4 +1,18 @@
-export type ArithmeticCheck = { parsed: true; expected: number; correct?: boolean };
+export interface QuotientRemainder {
+  quotient: number;
+  remainder: number;
+}
+
+export type ArithmeticCheck = {
+  parsed: true;
+  expected: number | QuotientRemainder;
+  correct?: boolean;
+};
+
+/** "3……2" for a division with remainder, the plain number otherwise. */
+export function formatExpected(expected: ArithmeticCheck['expected']): string {
+  return typeof expected === 'number' ? String(expected) : `${expected.quotient}……${expected.remainder}`;
+}
 
 type Op = '+' | '-' | '*' | '/';
 type Node =
@@ -26,6 +40,8 @@ function normalize(raw: string): string {
       .replace(/（/g, '(')
       .replace(/）/g, ')')
       .replace(/\s+/g, '')
+      // Every spelling of "remainder" becomes one marker, 'R'.
+      .replace(/…+|⋯+|\.{3,}|。{2,}|余/g, 'R')
   );
 }
 
@@ -180,6 +196,29 @@ function parseAnswer(raw: string): number | null {
   return /^\d{1,9}$/.test(s) ? Number(s) : null;
 }
 
+const REMAINDER_EQUATION = /^(\d{1,9})\/(\d{1,9})=(\d{1,9}|□)R(\d{1,9}|□)$/;
+const REMAINDER_ANSWER = /^(\d{1,9})(?:R|,|，)(\d{1,9})$/;
+
+/** `a÷b=□……□` — a is divided by b with a remainder; the one two-blank form we accept. */
+function checkRemainder(normalized: string, answer: string | undefined): ArithmeticCheck | null {
+  const m = REMAINDER_EQUATION.exec(normalized);
+  if (!m) return null;
+  const dividend = Number(m[1]);
+  const divisor = Number(m[2]);
+  if (divisor === 0) return null;
+  const expected = { quotient: Math.floor(dividend / divisor), remainder: dividend % divisor };
+
+  const matches = (q: number, r: number): boolean => q === expected.quotient && r === expected.remainder;
+
+  if (answer !== undefined) {
+    const a = REMAINDER_ANSWER.exec(normalize(answer).replace(/[,，]/g, ','));
+    return { parsed: true, expected, ...(a ? { correct: matches(Number(a[1]), Number(a[2])) } : {}) };
+  }
+  // Written out in the prompt: the statement itself is what gets judged.
+  if (m[3] === '□' || m[4] === '□') return { parsed: true, expected };
+  return { parsed: true, expected, correct: matches(Number(m[3]), Number(m[4])) };
+}
+
 /**
  * Deterministic check for one-blank integer equations ("8+5=□", "15-□=7",
  * "3×4=12"). Returns null whenever the text is not fully understood — the
@@ -188,7 +227,9 @@ function parseAnswer(raw: string): number | null {
  * `correct` is only set when `answer` is a plain non-negative integer.
  */
 export function checkArithmetic(promptOrEquation: string, answer?: string): ArithmeticCheck | null {
-  const tokens = tokenize(normalize(promptOrEquation));
+  const normalized = normalize(promptOrEquation);
+  if (normalized.includes('R')) return checkRemainder(normalized, answer);
+  const tokens = tokenize(normalized);
   if (!tokens) return null;
   const eqAt = tokens.findIndex((t) => t.t === 'eq');
   if (eqAt === -1 || tokens.some((t, i) => t.t === 'eq' && i !== eqAt)) return null;
@@ -227,4 +268,20 @@ export function checkArithmetic(promptOrEquation: string, answer?: string): Arit
   const expected = solveBlank(blankSide, target);
   if (expected === null || expected < 0) return null;
   return withVerdict(expected, given === null ? undefined : given === expected);
+}
+
+export type EquationVerdict = 'match' | 'mismatch' | 'unknown';
+
+// "95棵" → "95": models like to append the unit; remainder answers keep their digits on both sides.
+const TRAILING_UNIT = /^\s*(\d+)\s*[\u4e00-\u9fa5A-Za-z]{1,4}\s*$/;
+
+/**
+ * Does the equation a word problem was set up with produce the stated answer?
+ * 'unknown' whenever either side is not fully understood — never a guess.
+ */
+export function verifyEquation(equation: string, expectedAnswer: string): EquationVerdict {
+  const answer = TRAILING_UNIT.exec(expectedAnswer)?.[1] ?? expectedAnswer;
+  const check = checkArithmetic(equation, answer);
+  if (!check || check.correct === undefined) return 'unknown';
+  return check.correct ? 'match' : 'mismatch';
 }

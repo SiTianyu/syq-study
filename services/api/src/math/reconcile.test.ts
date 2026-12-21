@@ -31,6 +31,14 @@ describe('reconcileMathItems', () => {
     ]);
   });
 
+  it('reconciles remainder division and writes the answer as 商……余数', () => {
+    const { items: out, overrides } = reconcileMathItems([
+      item({ prompt: '17÷5=□……□', studentAnswer: '3……3', expectedAnswer: '3……3', isCorrect: true }),
+    ]);
+    expect(out[0]).toMatchObject({ isCorrect: false, expectedAnswer: '3……2' });
+    expect(overrides[0]?.expected).toEqual({ quotient: 3, remainder: 2 });
+  });
+
   it('program overrides an LLM that marked a right answer wrong', () => {
     const { items: out } = reconcileMathItems([
       item({ expectedAnswer: '待家长确认', isCorrect: false }),

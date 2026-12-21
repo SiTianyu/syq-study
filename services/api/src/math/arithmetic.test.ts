@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkArithmetic } from './arithmetic.js';
+import { checkArithmetic, formatExpected, verifyEquation } from './arithmetic.js';
 
 describe('checkArithmetic', () => {
   const cases: Array<{ name: string; input: string; answer?: string; want: ReturnType<typeof checkArithmetic> }> = [
@@ -35,6 +35,21 @@ describe('checkArithmetic', () => {
     { name: 'answer with unit gives no verdict', input: '8+5=□', answer: '13个', want: { parsed: true, expected: 13 } },
     { name: 'zero answer', input: '5-5=□', answer: '0', want: { parsed: true, expected: 0, correct: true } },
 
+    { name: 'remainder, ……', input: '17÷5=□……□', answer: '3……2', want: { parsed: true, expected: { quotient: 3, remainder: 2 }, correct: true } },
+    { name: 'remainder, 余', input: '17÷5=□……□', answer: '3余2', want: { parsed: true, expected: { quotient: 3, remainder: 2 }, correct: true } },
+    { name: 'remainder, comma', input: '17÷5=□……□', answer: '3,2', want: { parsed: true, expected: { quotient: 3, remainder: 2 }, correct: true } },
+    { name: 'remainder, full-width comma', input: '17÷5=□……□', answer: '3，2', want: { parsed: true, expected: { quotient: 3, remainder: 2 }, correct: true } },
+    { name: 'remainder, three dots', input: '17÷5=□...□', answer: '3...2', want: { parsed: true, expected: { quotient: 3, remainder: 2 }, correct: true } },
+    { name: 'remainder, wrong remainder', input: '17÷5=□……□', answer: '3……3', want: { parsed: true, expected: { quotient: 3, remainder: 2 }, correct: false } },
+    { name: 'remainder, wrong quotient', input: '17÷5=□……□', answer: '2……7', want: { parsed: true, expected: { quotient: 3, remainder: 2 }, correct: false } },
+    { name: 'remainder, no answer', input: '17÷5=□……□', want: { parsed: true, expected: { quotient: 3, remainder: 2 } } },
+    { name: 'remainder, quotient only is no verdict', input: '17÷5=□……□', answer: '3', want: { parsed: true, expected: { quotient: 3, remainder: 2 } } },
+    { name: 'remainder, zero remainder', input: '15÷5=□……□', answer: '3……0', want: { parsed: true, expected: { quotient: 3, remainder: 0 }, correct: true } },
+    { name: 'remainder, written true statement', input: '17÷5=3……2', want: { parsed: true, expected: { quotient: 3, remainder: 2 }, correct: true } },
+    { name: 'remainder, written false statement', input: '17÷5=3……3', want: { parsed: true, expected: { quotient: 3, remainder: 2 }, correct: false } },
+    { name: 'remainder, full-width digits', input: '１７÷５＝□……□', answer: '３余２', want: { parsed: true, expected: { quotient: 3, remainder: 2 }, correct: true } },
+    { name: 'remainder, divide by zero', input: '5÷0=□……□', want: null },
+    { name: 'remainder marker on a non-division', input: '5+3=□……□', want: null },
     { name: 'non-exact division', input: '7÷2=□', want: null },
     { name: 'non-exact division inverted', input: '□÷2=3.5', want: null },
     { name: 'blank divisor not exact', input: '7÷□=2', want: null },
@@ -55,5 +70,33 @@ describe('checkArithmetic', () => {
 
   it.each(cases)('$name', ({ input, answer, want }) => {
     expect(checkArithmetic(input, answer)).toEqual(want);
+  });
+});
+
+describe('formatExpected', () => {
+  it.each([
+    [13, '13'],
+    [0, '0'],
+    [{ quotient: 3, remainder: 2 }, '3……2'],
+  ])('%j → %s', (input, want) => {
+    expect(formatExpected(input)).toBe(want);
+  });
+});
+
+describe('verifyEquation', () => {
+  it.each([
+    ['equation matches answer', '(20-1)×5=□', '95', 'match'],
+    ['equation disagrees with answer', '(20-1)×5=□', '100', 'mismatch'],
+    ['trailing unit is ignored', '(20-1)×5=□', '95棵', 'match'],
+    ['remainder equation matches', '17÷5=□……□', '3……2', 'match'],
+    ['remainder equation mismatches', '17÷5=□……□', '3……1', 'mismatch'],
+    ['remainder answer in 余 form', '17÷5=□……□', '3余2', 'match'],
+    ['unsolvable fraction: unknown', '8÷3=□', '3', 'unknown'],
+    ['equation with words: unknown', '总数=每份×份数', '12', 'unknown'],
+    ['empty equation: unknown', '', '12', 'unknown'],
+    ['answer is prose: unknown', '(20-1)×5=□', '见解析', 'unknown'],
+    ['empty answer: unknown', '(20-1)×5=□', '', 'unknown'],
+  ])('%s', (_name, equation, answer, want) => {
+    expect(verifyEquation(equation, answer)).toBe(want);
   });
 });

@@ -1,5 +1,6 @@
 import { nanoid } from 'nanoid';
 import { z } from 'zod';
+import { verifyEquation } from '../../math/arithmetic.js';
 import { generateSimilarCached } from '../../llm/index.js';
 import { mapToKnowledgePoint } from '../../questions/knowledge-point-mapping.js';
 import { getKnowledgePoint } from '../candidates.js';
@@ -44,10 +45,14 @@ export const generateVariants: AgentTool<z.infer<typeof Args>> = {
     );
 
     // The model's own arithmetic is the weak spot, so solve it again here and
-    // drop disagreements. Questions the program cannot parse are kept as-is.
+    // drop disagreements — both the prompt's own arithmetic and the equation a word
+    // problem was set up with. Questions the program cannot parse are kept as-is.
     const kept = result.questions.filter((q) => {
       if (w.subject !== 'math') return true;
-      return checkAnswer({ subject: 'math', prompt: q.prompt, answer: q.expectedAnswer }).verdict !== 'incorrect';
+      if (checkAnswer({ subject: 'math', prompt: q.prompt, answer: q.expectedAnswer }).verdict === 'incorrect') {
+        return false;
+      }
+      return !q.equation || verifyEquation(q.equation, q.expectedAnswer) !== 'mismatch';
     });
     if (kept.length === 0) {
       return { type: 'error', content: '生成的变式题答案未通过校验，无法使用。可以直接 finish。' };

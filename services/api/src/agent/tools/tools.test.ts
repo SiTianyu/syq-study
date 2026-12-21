@@ -38,6 +38,8 @@ describe('checkAnswer', () => {
   it('judges arithmetic by computing it', () => {
     expect(checkAnswer({ subject: 'math', prompt: '8+5=□', answer: '13' })).toEqual({ verdict: 'correct', expected: '13' });
     expect(checkAnswer({ subject: 'math', prompt: '8+5=□', answer: '12' })).toEqual({ verdict: 'incorrect', expected: '13' });
+    expect(checkAnswer({ subject: 'math', prompt: '17÷5=□……□', answer: '3余2' })).toEqual({ verdict: 'correct', expected: '3……2' });
+    expect(checkAnswer({ subject: 'math', prompt: '17÷5=□……□', answer: '3……3' })).toEqual({ verdict: 'incorrect', expected: '3……2' });
   });
 
   it('is undetermined for math it cannot parse and has no reference for', () => {
@@ -151,6 +153,19 @@ describe('generate_variants', () => {
     const rows = db.prepare('SELECT prompt FROM variant_exercises ORDER BY prompt').all();
     expect(rows).toHaveLength(2);
     expect((await call(ctx, 'generate_variants', {})).type).toBe('error');
+  });
+
+  it('drops a word problem whose equation disagrees with its answer, keeps one it cannot read', async () => {
+    const provider = new ScriptedProvider([], {
+      questions: [
+        { questionType: 'thinking', prompt: '路长20米，每隔5米种一棵，两端都种，共几棵？', expectedAnswer: '5', equation: '20÷5+1=□', difficulty: 2 },
+        { questionType: 'thinking', prompt: '路长30米，每隔5米种一棵，两端都种，共几棵？', expectedAnswer: '6', equation: '30÷5+1=□', difficulty: 2 },
+        { questionType: 'thinking', prompt: '路长40米，每隔5米种一棵，两端都种，共几棵？', expectedAnswer: '9', equation: '路长÷间隔+1', difficulty: 2 },
+      ],
+    });
+    const ctx = ctxFor(openInMemory(), { grade: 3 }, provider);
+    const out = JSON.parse(text(await call(ctx, 'generate_variants', { count: 3 }))) as { saved: number; droppedByVerification: number };
+    expect(out).toEqual({ saved: 2, droppedByVerification: 1 });
   });
 
   it('errors when every variant fails verification', async () => {

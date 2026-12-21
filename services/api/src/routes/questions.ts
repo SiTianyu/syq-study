@@ -9,6 +9,7 @@ import { fieldValue } from '../http/multipart-fields.js';
 import { saveImage } from '../images/store.js';
 import { formatLlmClientError } from '../llm/errors.js';
 import { extractQuestionsCached } from '../llm/index.js';
+import { verifyEquation } from '../math/arithmetic.js';
 import { mapToKnowledgePoint } from '../questions/knowledge-point-mapping.js';
 import { parseSubject, questionTitle, resolveCharId } from '../questions/metadata.js';
 
@@ -71,6 +72,11 @@ export async function registerQuestionRoutes(app: FastifyInstance): Promise<void
         questionType: q.questionType,
         prompt: q.prompt,
         expectedAnswer: q.expectedAnswer,
+        ...(q.equation ? { equation: q.equation } : {}),
+        // Only a disagreement is flagged: a missing or unreadable equation proves nothing.
+        ...(subject === 'math' && q.equation && verifyEquation(q.equation, q.expectedAnswer) === 'mismatch'
+          ? { answerUnverified: true }
+          : {}),
         ...(q.relatedChar !== undefined ? { relatedChar: q.relatedChar } : {}),
         ...(q.bbox !== undefined ? { bbox: q.bbox } : {}),
       }));

@@ -16,7 +16,7 @@ export const ERROR_TYPES = [
 export const DiagnosisCase = z.object({
   id: z.string().min(1),
   subject: z.enum(['chinese', 'math']),
-  grade: z.number().int().min(1).max(2),
+  grade: z.number().int().min(1).max(3),
   term: z.enum(['first', 'second']),
   questionType: z.string().min(1),
   prompt: z.string().min(1),

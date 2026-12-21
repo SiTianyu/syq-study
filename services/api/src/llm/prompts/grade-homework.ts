@@ -39,11 +39,13 @@ function buildMathPrompt(grade: number, termLabel: string): string {
 
 规则：
 - 逐题列出图片中所有可辨认的题目（口算、填空、比大小、看图列式、解决问题等）
-- questionType 取值：oral-calc | fill-blank | compare | picture-equation | word-problem | other
+- questionType 取值：oral-calc | fill-blank | compare | picture-equation | word-problem | thinking | other
 - prompt：把题目中的算式原样写成清晰的文本，用 □ 表示空，例如 8+5=□、15-□=7、3×4=□、12÷3=□、6+7○14；应用题写完整题干
 - 运算符统一使用 + - × ÷，不要用图片或描述代替算式
 - studentAnswer：孩子手写/填写内容；看不清写「看不清」
-- expectedAnswer：正确答案（只写数字或结果）；无法确定时写「待家长确认」并 isCorrect 设为 false
+- expectedAnswer：正确答案（只写数字或结果，有余数写 3……2）；无法确定时写「待家长确认」并 isCorrect 设为 false
+- word-problem 和 thinking 题必须给出 equation（按正确解法列式，不是孩子写的）：能一步写成的列式（可含括号，用 □ 表示所求），如 (20-1)×5=□、(4×35-94)÷2=□；有余数的除法写 17÷5=□……□，此时答案写 3……2。确实无法列成算式（如找规律、推理）时省略 equation
+- 凡是课本中“思维拓展”“智慧广场”“数学广角”或奥数风格的题（找规律、数图形、植树、鸡兔同笼、周期、推理等），questionType 一律标为 thinking
 - isCorrect：认真计算后判断对错；不确定则 false
 - bbox：题目在图片中的位置，x/y/w/h 为 0–1 相对坐标；无法定位则省略 bbox
 - 不要输出 relatedChar 字段

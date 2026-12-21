@@ -12,6 +12,7 @@ const QUESTION_TYPE_LABEL: Record<string, string> = {
   compare: '比大小',
   'picture-equation': '看图列式',
   'word-problem': '解决问题',
+  thinking: '思维拓展',
   other: '其他',
 };
 
