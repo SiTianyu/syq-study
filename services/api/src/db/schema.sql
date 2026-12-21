@@ -96,10 +96,21 @@ CREATE TABLE IF NOT EXISTS homework_review_items (
 );
 CREATE INDEX IF NOT EXISTS idx_homework_items_review ON homework_review_items (review_id, sort_index);
 
+-- Persisted images (question-bank capture). File bytes live on disk under
+-- IMAGE_DIR; this table only holds metadata + the on-disk reference (id).
+CREATE TABLE IF NOT EXISTS images (
+  id         TEXT PRIMARY KEY,
+  sha256     TEXT NOT NULL,
+  mime       TEXT NOT NULL,
+  byte_size  INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_images_sha256 ON images (sha256);
+
 CREATE TABLE IF NOT EXISTS wrong_records (
   id                TEXT PRIMARY KEY,
   student_id        TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-  source            TEXT NOT NULL CHECK (source IN ('practice', 'homework')),
+  source            TEXT NOT NULL CHECK (source IN ('practice', 'homework', 'manual')),
   subject           TEXT NOT NULL DEFAULT 'chinese',
   question_type     TEXT NOT NULL,
   title             TEXT NOT NULL,
@@ -108,6 +119,7 @@ CREATE TABLE IF NOT EXISTS wrong_records (
   expected_answer   TEXT NOT NULL DEFAULT '',
   char_id           TEXT REFERENCES chars(id) ON DELETE SET NULL,
   homework_item_id  TEXT REFERENCES homework_review_items(id) ON DELETE SET NULL,
+  image_id          TEXT REFERENCES images(id) ON DELETE SET NULL,
   attempt_id        TEXT,
   miss_count        INTEGER NOT NULL DEFAULT 1,
   last_missed_at    TEXT NOT NULL DEFAULT (datetime('now')),

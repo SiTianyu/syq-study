@@ -1,22 +1,12 @@
 import { createHash } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import type { MultipartFields } from '@fastify/multipart';
-
-function fieldValue(fields: MultipartFields, name: string): string | undefined {
-  const f = fields[name];
-  if (!f) return undefined;
-  const item = Array.isArray(f) ? f[0] : f;
-  if (item && typeof item === 'object' && 'value' in item) {
-    return String(item.value);
-  }
-  return undefined;
-}
 import type { ImportCharEntry, ImportPreview } from '@syq/shared';
 import { formatLlmClientError } from '../llm/errors.js';
 import { extractFromImageCached } from '../llm/index.js';
 import { buildImportPreview } from '../import/upsert.js';
 import { normalizePinyin } from '../import/pinyin.js';
 import { imageMimeErrorMessage, resolveImageMime } from '../http/image-mime.js';
+import { fieldValue } from '../http/multipart-fields.js';
 
 export async function registerLlmRoutes(app: FastifyInstance): Promise<void> {
   app.post('/extract-from-image', async (req, reply): Promise<ImportPreview> => {

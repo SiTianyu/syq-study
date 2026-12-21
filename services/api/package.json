@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "seed": "node --env-file-if-exists=.env --import tsx src/db/seed.ts",
+    "seed:build-grade2": "node --env-file-if-exists=.env --import tsx src/seed/build-grade2.ts",
     "reset": "node --env-file-if-exists=.env --import tsx src/db/reset.ts"
   },
   "dependencies": {

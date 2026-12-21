@@ -37,6 +37,29 @@ export const GradedHomeworkSchema = z.object({
 export type GradedHomework = z.infer<typeof GradedHomeworkSchema>;
 export type GradedHomeworkItem = z.infer<typeof GradedHomeworkItemSchema>;
 
+export const ExtractedQuestionSchema = z.object({
+  questionType: z.string().min(1),
+  prompt: z.string().min(1),
+  expectedAnswer: z.string().default(''),
+  relatedChar: z.string().max(4).optional(),
+  bbox: BboxSchema.optional(),
+});
+
+export const ExtractedQuestionsSchema = z.object({
+  questions: z.array(ExtractedQuestionSchema).min(1),
+});
+
+export type ExtractedQuestions = z.infer<typeof ExtractedQuestionsSchema>;
+export type ExtractedQuestionItem = z.infer<typeof ExtractedQuestionSchema>;
+
+export interface ExtractQuestionsInput {
+  image: Buffer;
+  mimeType: string;
+  grade: number;
+  term: Term;
+  subject: 'chinese';
+}
+
 export interface GradeHomeworkInput {
   image: Buffer;
   mimeType: string;
@@ -51,6 +74,32 @@ export interface ExtractFromImageInput {
   grade: number;
   term: Term;
   schema: 'word-list' | 'exercise-from-photo';
+}
+
+export const PinyinAnnotationSchema = z.object({
+  char: z.string().min(1).max(2),
+  pinyin: z.string().min(1).max(8),
+  /** Model's own claim that the char has several common readings. */
+  polyphonic: z.boolean().optional(),
+  /** Other common readings, for the human review list. */
+  alternatives: z.array(z.string().min(1).max(8)).optional(),
+});
+
+export const PinyinAnnotationsSchema = z.object({
+  entries: z.array(PinyinAnnotationSchema).min(1),
+});
+
+export type PinyinAnnotations = z.infer<typeof PinyinAnnotationsSchema>;
+export type PinyinAnnotation = z.infer<typeof PinyinAnnotationSchema>;
+
+/**
+ * Text-only capability (no image) used by the offline seed builder:
+ * 生字 + textbook 组词 → pinyin. The 组词 disambiguate 多音字 readings.
+ */
+export interface AnnotatePinyinInput {
+  chars: Array<{ char: string; words: string[] }>;
+  grade: number;
+  term: Term;
 }
 
 /** Phase 4 contract — defined early so the provider interface is stable. */

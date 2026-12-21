@@ -1,0 +1,158 @@
+import type { FastifyInstance } from 'fastify';
+import { nanoid } from 'nanoid';
+import { z } from 'zod';
+import type { ExtractQuestionsResult, ExtractedQuestion, WrongRecord } from '@syq/shared';
+import { toWrongRecord, type WrongRow } from '../db/wrong-records.js';
+import { imageMimeErrorMessage, resolveImageMime } from '../http/image-mime.js';
+import { fieldValue } from '../http/multipart-fields.js';
+import { saveImage } from '../images/store.js';
+import { formatLlmClientError } from '../llm/errors.js';
+import { extractQuestionsCached } from '../llm/index.js';
+import { questionTitle, resolveCharId } from '../questions/metadata.js';
+
+interface StudentRow {
+  id: string;
+  grade: number;
+  term: 'first' | 'second';
+}
+
+// Lenient compared to the LLM schema: prompt/type may be empty so a parent can
+// record a manual or image-only question.
+const CreateQuestionSchema = z.object({
+  questionType: z.string().default('other'),
+  prompt: z.string().default(''),
+  expectedAnswer: z.string().default(''),
+  relatedChar: z.string().optional(),
+});
+// The `questions` multipart field is a JSON array (matches the client's
+// JSON.stringify(questions)).
+const CreateQuestionsSchema = z.array(CreateQuestionSchema).min(1);
+
+function getStudent(app: FastifyInstance, studentId: string): StudentRow | undefined {
+  return app.db
+    .prepare('SELECT id, grade, term FROM students WHERE id = ?')
+    .get(studentId) as StudentRow | undefined;
+}
+
+export async function registerQuestionRoutes(app: FastifyInstance): Promise<void> {
+  // Photo of printed questions → LLM pre-fill. Does NOT persist the image.
+  app.post('/extract', async (req, reply): Promise<ExtractQuestionsResult> => {
+    const data = await req.file();
+    if (!data) return reply.badRequest('missing image file field "image"');
+
+    const studentId = fieldValue(data.fields, 'studentId');
+    if (!studentId) return reply.badRequest('missing studentId');
+    const student = getStudent(app, studentId);
+    if (!student) return reply.notFound('student not found');
+
+    const buf = await data.toBuffer();
+    const resolved = resolveImageMime(data.mimetype, data.filename);
+    if (!resolved.ok) return reply.badRequest(imageMimeErrorMessage(resolved));
+
+    try {
+      const { result, cacheHit } = await extractQuestionsCached(
+        {
+          image: buf,
+          mimeType: resolved.mime,
+          grade: student.grade,
+          term: student.term,
+          subject: 'chinese',
+        },
+        app.log,
+      );
+      app.log.info({ cacheHit, count: result.questions.length }, 'extract-questions');
+      // Map zod result → shared type, dropping absent optional keys for
+      // exactOptionalPropertyTypes.
+      const questions: ExtractedQuestion[] = result.questions.map((q) => ({
+        questionType: q.questionType,
+        prompt: q.prompt,
+        expectedAnswer: q.expectedAnswer,
+        ...(q.relatedChar !== undefined ? { relatedChar: q.relatedChar } : {}),
+        ...(q.bbox !== undefined ? { bbox: q.bbox } : {}),
+      }));
+      return { questions };
+    } catch (err) {
+      const message = formatLlmClientError(err, '题目识别');
+      if (message.includes('LLM 未配置')) {
+        return reply.code(503).send({ statusCode: 503, error: 'Service Unavailable', message });
+      }
+      app.log.error({ err }, 'extract-questions failed');
+      return reply.code(502).send({ statusCode: 502, error: 'Bad Gateway', message });
+    }
+  });
+
+  // Persist the image + one wrong_records row per question (source='manual').
+  app.post('/', async (req, reply): Promise<WrongRecord[]> => {
+    const data = await req.file();
+    if (!data) return reply.badRequest('missing image file field "image"');
+
+    const studentId = fieldValue(data.fields, 'studentId');
+    if (!studentId) return reply.badRequest('missing studentId');
+    const student = getStudent(app, studentId);
+    if (!student) return reply.notFound('student not found');
+
+    const rawQuestions = fieldValue(data.fields, 'questions');
+    if (!rawQuestions) return reply.badRequest('missing questions');
+    let questions: z.infer<typeof CreateQuestionsSchema>;
+    try {
+      questions = CreateQuestionsSchema.parse(JSON.parse(rawQuestions));
+    } catch {
+      return reply.badRequest('invalid questions payload');
+    }
+
+    const buf = await data.toBuffer();
+    const resolved = resolveImageMime(data.mimetype, data.filename);
+    if (!resolved.ok) return reply.badRequest(imageMimeErrorMessage(resolved));
+
+    const { id: imageId } = saveImage(app.db, buf, resolved.mime);
+    const nextReview = new Date().toISOString();
+    const insert = app.db.prepare(
+      `INSERT INTO wrong_records
+       (id, student_id, source, subject, question_type, title, prompt, given_answer, expected_answer,
+        char_id, image_id, next_review_at)
+       VALUES (?, ?, 'manual', 'chinese', ?, ?, ?, '', ?, ?, ?, ?)`,
+    );
+
+    const ids: string[] = [];
+    const tx = app.db.transaction(() => {
+      for (const q of questions) {
+        const id = nanoid(12);
+        ids.push(id);
+        const charId = resolveCharId(app.db, q.relatedChar, student.grade, student.term);
+        insert.run(
+          id,
+          student.id,
+          q.questionType,
+          questionTitle(q.questionType, q.prompt),
+          q.prompt,
+          q.expectedAnswer,
+          charId,
+          imageId,
+          nextReview,
+        );
+      }
+    });
+    tx();
+
+    const rows = app.db
+      .prepare(
+        `SELECT * FROM wrong_records WHERE id IN (${ids.map(() => '?').join(', ')})
+         ORDER BY last_missed_at DESC`,
+      )
+      .all(...ids) as WrongRow[];
+    return reply.code(201).send(rows.map(toWrongRecord));
+  });
+
+  // Question bank: manually captured questions only.
+  app.get('/', async (req) => {
+    const { studentId } = req.query as { studentId?: string };
+    if (!studentId) return [];
+    const rows = app.db
+      .prepare(
+        `SELECT * FROM wrong_records WHERE student_id = ? AND source = 'manual'
+         ORDER BY last_missed_at DESC`,
+      )
+      .all(studentId) as WrongRow[];
+    return rows.map(toWrongRecord);
+  });
+}

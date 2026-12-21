@@ -16,9 +16,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Frontend: `app/homework/{check,review/[id]}.tsx`, `HomeworkImageOverlay`, updated wrong-book + home card.
 - Practice attempts write `wrong_records` (`source=practice`).
 
-**Phase 4 (举一反三)** not started. `generateSimilar` uses `WrongRecord` (501 until phase 4).
+**Phase 3.5 (题库录题 / question-bank capture)** ✅ **implemented, uncommitted on `main`** — the plan [`docs/question-bank-capture-plan.md`](docs/question-bank-capture-plan.md) still carries a `待批准 (PENDING)` header; the code is ahead of the doc, so trust the tree, not the header. Summary: [`docs/PLAN.md`](docs/PLAN.md) §第三·五期. Photograph a question → LLM pre-fills text → record into a 题库 (material base for phase-4 举一反三).
+- Backend: `POST /api/questions/extract` (LLM pre-fill, **does not** persist the image), `POST /api/questions` (persists image + one `wrong_records` row per question, `source='manual'`), `GET /api/questions`, `GET /api/images/:id`.
+- **First feature to persist images.** `images` table (sha256 / mime / byte_size) + on-disk bytes via `src/images/store.ts`, **deduplicated by sha256**. Directory = `IMAGE_DIR`, defaulting to `<dirname(DATABASE_PATH)>/images` so it lands on the same NAS volume as the db.
+- `wrong_records` gained `image_id`; `source` CHECK widened to `manual`. Wrong-book calls `GET /api/wrong-records?source=practice,homework`; the separate 题库 page reads `/api/questions`.
+- Frontend: `app/question-bank/{index,capture,preview}.tsx`, `store/question-capture.ts`, home card entry.
+- `extractQuestions` added to `LlmProvider` (both providers). Schema change was destructive (CHECK constraint) → required `pnpm --filter @syq/api reset --seed`.
+- Device/NAS verification still pending (same as phase 3) — checklist in the plan doc §7.
 
-Read `docs/PLAN.md` for architecture and the phased rollout. `docs/ai-plan.md` for the AI / multimodal-LLM subsystem (Doubao / Volc Ark). `docs/homework-check-plan.md` for homework grading. `docs/nas-deployment.md` covers Docker + network access (Tailscale, etc.). `README.md` covers local dev workflow including MCP-driven debugging.
+**Phase 4 (举一反三)** not started. `generateSimilar` uses `WrongRecord` (501 until phase 4); note phase-3.5 manual questions may have a null `charId`.
+
+Read `docs/PLAN.md` for architecture and the phased rollout. `docs/ai-plan.md` for the AI / multimodal-LLM subsystem (Doubao / Volc Ark). `docs/homework-check-plan.md` for homework grading. `docs/question-bank-capture-plan.md` for 题库 capture. `docs/nas-deployment.md` covers Docker + network access (Tailscale, etc.). `README.md` covers local dev workflow including MCP-driven debugging.
 
 ## What this is
 
@@ -45,7 +53,7 @@ The split exists for two reasons that should not be undone:
 - **Backend lives on NAS, not in the app.** Phase-3 LLM calls go through the backend so API keys never reach the iPad. Don't move LLM calls client-side.
 - **`packages/shared` is load-bearing.** Front and back must agree on `Exercise` shape; copying types instead of importing them will rot fast.
 
-Data model has three levels — **字 (char) → 词 (word) → 句 (sentence)** — separated from day 1. **Phase 3+** wrong-book rows live in **`wrong_records`** (per-question: type, prompt, answers, optional `char_id`, `source` practice|homework). There is no legacy **`wrong_answers`** table (removed in phase 3 — no migration, no data carried over). `Exercise` is a TypeScript discriminated union (`type: 'pinyin-to-char' | 'word-formation' | 'fill-blank' | 'homophone'`); homework `question_type` is wider than `ExerciseType`.
+Data model has three levels — **字 (char) → 词 (word) → 句 (sentence)** — separated from day 1. **Phase 3+** wrong-book rows live in **`wrong_records`** (per-question: type, prompt, answers, optional `char_id`, nullable `image_id`, `source` practice|homework|manual). One table serves three readers: wrong-book filters `practice,homework`, the 题库 page filters `manual`. There is no legacy **`wrong_answers`** table (removed in phase 3 — no migration, no data carried over). `Exercise` is a TypeScript discriminated union (`type: 'pinyin-to-char' | 'word-formation' | 'fill-blank' | 'homophone'`); homework `question_type` is wider than `ExerciseType`.
 
 `studentId` is part of every record from the start, even though there is currently one student. This avoids a future migration when sibling №2 starts school.
 
@@ -57,6 +65,12 @@ Data model has three levels — **字 (char) → 词 (word) → 句 (sentence)**
 - **No separate OCR provider.** Image → 字词 goes through the multimodal LLM (Doubao `doubao-seed-2-0-pro`) server-side; one adapter covers phase 2 (extract) and phase 3 (generate-similar). API key via `ARK_API_KEY` on NAS — never in the app.
 - **Provider abstraction is load-bearing.** All LLM calls go through `LlmProvider` in `services/api/src/llm/index.ts`; new providers (Qwen-VL / Claude / DeepSeek) are new files in `providers/`, swapped via `LLM_PROVIDER` env. Don't bypass the interface.
 - **Word-level pinyin** is currently a `''` stub in both `seed.ts` and `import/upsert.ts` — proper derivation (LLM extension or pinyin lib) is a deferred follow-up. **Don't write `charPinyin` into the word's `pinyin` column** — it's misleading data.
+- **No migrations, by design.** `schema.sql` is `CREATE TABLE IF NOT EXISTS` only. Changing a column or a CHECK constraint means a destructive `pnpm --filter @syq/api reset --seed` — fine for a home project, but say so before running it, and remember the live db is on the NAS volume.
+- **Strict TS extras are on** (`tsconfig.base.json`): `exactOptionalPropertyTypes` + `noUncheckedIndexedAccess`. Hence the conditional-spread idiom for optional props (`...(q.bbox !== undefined ? { bbox: q.bbox } : {})` in `routes/questions.ts`) and `!`/guards on indexed access. Don't "simplify" these away.
+- **Upload + row-mapping plumbing is centralized** — reuse, don't re-implement per route: MIME resolution in `http/image-mime.ts` (`resolveImageMime` / `imageMimeErrorMessage` — handles HEIC and filename fallback), multipart text fields in `http/multipart-fields.ts` (`fieldValue`), row→DTO in `db/wrong-records.ts` (`toWrongRecord` + `WrongRow`), question titles / char lookup in `questions/metadata.ts` (`questionTitle`, `resolveCharId`). Phase 3.5 lifted the last two out of `routes/homework-reviews.ts`; keep them shared.
+- **Image persistence is deliberately asymmetric.** Homework photos are *not* stored (only a sha256, used as the LLM cache key); question-bank photos *are*. A decision, not an oversight — don't unify them.
+- **Adding an LLM capability = four coordinated edits**, following `extractQuestions` as the template: method on `LlmProvider` (`llm/index.ts`) + a `*Cached` wrapper with its own LRU in `llm/cache.ts` (key = sha256(image)+grade+term) + prompt builder in `llm/prompts/` + zod schema in `llm/types.ts` validating model output. Each provider implements the method itself over the shared transport in `providers/openai-compat.ts` (`chatCompletion`, `stripJsonFence`) — Doubao passes `jsonObject: true`, Qwen must strip fences, so the ~35 lines of near-duplication are intentional. Both wrap the call in a `run()` that is retried once.
+- **LLM route error contract**: `formatLlmClientError(err, action)` (`llm/errors.ts`) → **503** when the message contains `LLM 未配置`, **502** otherwise, with parent-facing Chinese text naming the right key/host per provider. Used by `routes/{questions,homework-reviews,llm}.ts`; new LLM routes should match.
 
 ## Workflow (overrides global CLAUDE.md)
 
@@ -64,7 +78,8 @@ This is a **private home project**. The NYT-wide rules in `~/.claude/CLAUDE.md` 
 
 - Commit directly to `main`. No worktrees, no PRs, no JIRA.
 - Standard `git add <specific files>` → `git commit` → `git push` is fine.
-- Tests and linters still expected to pass before commit.
+- Pre-commit gate is `pnpm -r typecheck` + `pnpm --filter @syq/api test`. **There is no ESLint / Prettier / Biome in this repo** — don't offer to "run the linter", and don't add one uninvited.
+- `/deslop` (personal skill, `~/.claude/skills/deslop/`) — run it against the diff before committing to strip AI-slop: stray comments, over-defensive try/catch, `as any` casts, style inconsistent with the surrounding file.
 
 ## Output
 
@@ -103,7 +118,25 @@ Backend defaults: `HOST=0.0.0.0 PORT=3000 DATABASE_PATH=./data/syq.db`. Override
 
 Optional `WEB_DIR` env: when set to a directory containing `index.html` (e.g. `apps/mobile/dist` after `expo export -p web`), Fastify serves the bundle at `/` with SPA fallback. Unset for split dev. NAS deploy uses this to host the web frontend in the same container.
 
-NAS deploy: `docker buildx` cross-compile on Mac → rsync tar to NAS → `docker run` on NAS (UGOS Docker has no compose plugin). Full steps in `docs/nas-deployment.md`. **Don't suggest `docker compose up -d` for NAS** — it won't work there.
+NAS deploy: `docker buildx` cross-compile on Mac → rsync tar to NAS → `docker run` on NAS (UGOS Docker has no compose plugin). Full steps in `docs/nas-deployment.md`. **Don't suggest `docker compose up -d` for NAS** — it won't work there. (`README.md` §部署 still says otherwise; it's stale.)
+
+## Testing
+
+Vitest lives **only in `services/api`** — `apps/mobile` has `"test": "echo \"no tests yet\""`, so `pnpm -r test` is effectively the API suite. UI flows stay manual, per the strategy note at the end of `docs/PLAN.md`.
+
+Two kinds of test:
+
+- **Pure functions** — `import/markdown`, `import/pinyin`, `http/image-mime`, `llm/prompts/*`, `llm/providers/*`. Plain in/out.
+- **Route tests** — `routes/questions.test.ts` is the template: `openInMemory()` from `db/connection.js` → seed rows with raw `db.prepare(...)` → `buildServer({ db })` → `app.inject(...)`. No listening socket, no on-disk db; `buildServer`'s `db` option exists for exactly this. Multipart bodies are hand-assembled (`buildMultipart` helper in that file) — copy it rather than reinventing.
+
+`vitest.config.ts` sets `IMAGE_DIR=.test-images` and the suite `rmSync`s that dir in `afterAll` — keep the cleanup when adding persisted-image tests.
+
+```
+pnpm --filter @syq/api test                                        # whole suite
+pnpm --filter @syq/api exec vitest run src/routes/questions.test.ts # one file
+pnpm --filter @syq/api exec vitest run -t 'unknown image id'        # one test by name
+pnpm --filter @syq/api test:watch
+```
 
 ## Local dev & debugging
 

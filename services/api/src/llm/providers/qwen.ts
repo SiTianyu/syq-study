@@ -1,17 +1,25 @@
 import type { Exercise } from '@syq/shared';
 import { config } from '../../config.js';
 import type { LlmProvider } from '../index.js';
+import { buildAnnotatePinyinPrompt } from '../prompts/annotate-pinyin.js';
+import { buildExtractQuestionsPrompt } from '../prompts/extract-questions.js';
 import { buildExtractWordListPrompt } from '../prompts/extract-word-list.js';
 import { buildGradeHomeworkPrompt } from '../prompts/grade-homework.js';
 import { chatCompletion, stripJsonFence, type ChatMessage } from './openai-compat.js';
 import {
+  ExtractedQuestionsSchema,
   ExtractedWordListSchema,
   GradedHomeworkSchema,
+  PinyinAnnotationsSchema,
+  type AnnotatePinyinInput,
   type ExtractFromImageInput,
+  type ExtractQuestionsInput,
+  type ExtractedQuestions,
   type ExtractedWordList,
   type GenerateSimilarInput,
   type GradeHomeworkInput,
   type GradedHomework,
+  type PinyinAnnotations,
 } from '../types.js';
 
 // 阿里云百炼 / DashScope, OpenAI-compatible mode. Fallback for networks that
@@ -94,6 +102,61 @@ export class QwenProvider implements LlmProvider {
       ]);
       const parsed = JSON.parse(stripJsonFence(raw)) as unknown;
       return GradedHomeworkSchema.parse(parsed);
+    };
+
+    try {
+      return await run();
+    } catch {
+      return await run();
+    }
+  }
+
+  async extractQuestions(input: ExtractQuestionsInput): Promise<ExtractedQuestions> {
+    const dataUrl = `data:${input.mimeType};base64,${input.image.toString('base64')}`;
+    const sysPrompt = buildExtractQuestionsPrompt({
+      grade: input.grade,
+      term: input.term,
+    });
+
+    const run = async () => {
+      const raw = await this.chat([
+        { role: 'system', content: sysPrompt },
+        {
+          role: 'user',
+          content: [
+            {
+              type: 'text',
+              text: '请提取图片中的印刷题目，按 JSON 对象格式返回 questions 数组（不判对错）。',
+            },
+            { type: 'image_url', image_url: { url: dataUrl } },
+          ],
+        },
+      ]);
+      const parsed = JSON.parse(stripJsonFence(raw)) as unknown;
+      return ExtractedQuestionsSchema.parse(parsed);
+    };
+
+    try {
+      return await run();
+    } catch {
+      return await run();
+    }
+  }
+
+  async annotatePinyin(input: AnnotatePinyinInput): Promise<PinyinAnnotations> {
+    const sysPrompt = buildAnnotatePinyinPrompt({
+      grade: input.grade,
+      term: input.term,
+      chars: input.chars,
+    });
+
+    const run = async () => {
+      const raw = await this.chat([
+        { role: 'system', content: sysPrompt },
+        { role: 'user', content: '请按 JSON 对象格式返回 entries 数组，每个生字一条。' },
+      ]);
+      const parsed = JSON.parse(stripJsonFence(raw)) as unknown;
+      return PinyinAnnotationsSchema.parse(parsed);
     };
 
     try {

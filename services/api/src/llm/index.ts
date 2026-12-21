@@ -1,15 +1,19 @@
 import { createHash } from 'node:crypto';
 import type { Exercise } from '@syq/shared';
 import { config } from '../config.js';
-import { gradeHomeworkCache, imageExtractCache } from './cache.js';
+import { extractQuestionsCache, gradeHomeworkCache, imageExtractCache } from './cache.js';
 import { DoubaoProvider } from './providers/doubao.js';
 import { QwenProvider } from './providers/qwen.js';
 import type {
+  AnnotatePinyinInput,
   ExtractFromImageInput,
+  ExtractQuestionsInput,
+  ExtractedQuestions,
   ExtractedWordList,
   GenerateSimilarInput,
   GradeHomeworkInput,
   GradedHomework,
+  PinyinAnnotations,
 } from './types.js';
 
 export interface LlmProvider {
@@ -17,6 +21,13 @@ export interface LlmProvider {
   extractFromImage(input: ExtractFromImageInput): Promise<ExtractedWordList>;
   /** Phase 3: homework photo → per-question grading. */
   gradeHomework(input: GradeHomeworkInput): Promise<GradedHomework>;
+  /** Phase 3.5: printed-question photo → per-question prompt + reference answer. */
+  extractQuestions(input: ExtractQuestionsInput): Promise<ExtractedQuestions>;
+  /**
+   * Seed tooling: 生字 + 组词 → pinyin. Text-only, called offline by
+   * `seed/build-grade2.ts`; no cache wrapper because it never serves a request.
+   */
+  annotatePinyin(input: AnnotatePinyinInput): Promise<PinyinAnnotations>;
   /** Phase 4: wrong record → similar exercises. Stubbed in phase 3. */
   generateSimilar(input: GenerateSimilarInput): Promise<Exercise[]>;
 }
@@ -48,6 +59,11 @@ export function gradeCacheKey(image: Buffer, grade: number, term: string): strin
   return `grade:${hash}:${grade}:${term}`;
 }
 
+export function questionsCacheKey(image: Buffer, grade: number, term: string): string {
+  const hash = createHash('sha256').update(image).digest('hex');
+  return `questions:${hash}:${grade}:${term}`;
+}
+
 export async function extractFromImageCached(
   input: ExtractFromImageInput,
   log?: { info: (obj: object, msg: string) => void },
@@ -77,5 +93,21 @@ export async function gradeHomeworkCached(
   const provider = getProvider();
   const result = await provider.gradeHomework(input);
   gradeHomeworkCache.set(key, result);
+  return { result, cacheHit: false };
+}
+
+export async function extractQuestionsCached(
+  input: ExtractQuestionsInput,
+  log?: { info: (obj: object, msg: string) => void },
+): Promise<{ result: ExtractedQuestions; cacheHit: boolean }> {
+  const key = questionsCacheKey(input.image, input.grade, input.term);
+  const cached = extractQuestionsCache.get(key) as ExtractedQuestions | undefined;
+  if (cached) {
+    log?.info({ key }, 'llm questions cache hit');
+    return { result: cached, cacheHit: true };
+  }
+  const provider = getProvider();
+  const result = await provider.extractQuestions(input);
+  extractQuestionsCache.set(key, result);
   return { result, cacheHit: false };
 }

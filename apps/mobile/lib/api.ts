@@ -3,6 +3,8 @@ import type {
   AttemptInput,
   Char,
   Exercise,
+  ExtractedQuestion,
+  ExtractQuestionsResult,
   HomeworkReview,
   HomeworkReviewItemPatch,
   ImportConfirmInput,
@@ -59,8 +61,14 @@ export const api = {
   submitAttempt: (input: AttemptInput): Promise<Pick<Attempt, 'id'>> =>
     request('/api/attempts', { method: 'POST', body: JSON.stringify(input) }),
 
-  wrongRecords: (studentId: string): Promise<WrongRecord[]> =>
-    request(`/api/wrong-records?studentId=${encodeURIComponent(studentId)}`),
+  wrongRecords: (
+    studentId: string,
+    opts: { source?: string } = {},
+  ): Promise<WrongRecord[]> => {
+    const q = new URLSearchParams({ studentId });
+    if (opts.source) q.set('source', opts.source);
+    return request(`/api/wrong-records?${q.toString()}`);
+  },
 
   gradeHomework: async (
     image: PickedImage,
@@ -141,6 +149,55 @@ export const api = {
       throw new ApiError(res.status, `${res.status}: ${body || res.statusText}`);
     }
     return (await res.json()) as ImportPreview;
+  },
+
+  // Question-bank capture (phase 3.5).
+  extractQuestions: async (
+    image: PickedImage,
+    opts: { studentId: string },
+  ): Promise<ExtractQuestionsResult> => {
+    const base = await getApiUrl();
+    if (!base) throw new ApiError(0, 'API URL not configured');
+    const form = new FormData();
+    form.append('studentId', opts.studentId);
+    appendImageToFormData(form, image);
+
+    const url = `${base.replace(/\/$/, '')}/api/questions/extract`;
+    const res = await fetch(url, { method: 'POST', body: form });
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      throw new ApiError(res.status, `${res.status}: ${body || res.statusText}`);
+    }
+    return (await res.json()) as ExtractQuestionsResult;
+  },
+
+  createQuestions: async (
+    image: PickedImage,
+    opts: { studentId: string; questions: ExtractedQuestion[] },
+  ): Promise<WrongRecord[]> => {
+    const base = await getApiUrl();
+    if (!base) throw new ApiError(0, 'API URL not configured');
+    const form = new FormData();
+    form.append('studentId', opts.studentId);
+    form.append('questions', JSON.stringify(opts.questions));
+    appendImageToFormData(form, image);
+
+    const url = `${base.replace(/\/$/, '')}/api/questions`;
+    const res = await fetch(url, { method: 'POST', body: form });
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      throw new ApiError(res.status, `${res.status}: ${body || res.statusText}`);
+    }
+    return (await res.json()) as WrongRecord[];
+  },
+
+  questionBank: (studentId: string): Promise<WrongRecord[]> =>
+    request(`/api/questions?studentId=${encodeURIComponent(studentId)}`),
+
+  imageUrl: async (id: string): Promise<string | null> => {
+    const base = await getApiUrl();
+    if (!base) return null;
+    return `${base.replace(/\/$/, '')}/api/images/${encodeURIComponent(id)}`;
   },
 };
 

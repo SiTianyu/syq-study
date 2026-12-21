@@ -19,7 +19,7 @@ export default function WrongBook() {
     void (async () => {
       if (!student) return;
       try {
-        const data = await api.wrongRecords(student.id);
+        const data = await api.wrongRecords(student.id, { source: 'practice,homework' });
         setItems(data);
       } finally {
         setLoading(false);

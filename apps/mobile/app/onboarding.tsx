@@ -1,13 +1,6 @@
 import { useState } from 'react';
-import {
-  Alert,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Link, Stack, useRouter } from 'expo-router';
 import { api } from '../lib/api';
 import { useStudentStore } from '../store/student';
 
@@ -26,24 +19,28 @@ export default function Onboarding() {
   const [grade, setGrade] = useState<number>(1);
   const [term, setTerm] = useState<'first' | 'second'>('first');
   const [submitting, setSubmitting] = useState(false);
+  // Inline, not Alert: react-native-web's Alert.alert is a no-op, so on web an
+  // alert-only failure looks like a dead button.
+  const [error, setError] = useState<string | null>(null);
 
   const submit = async (): Promise<void> => {
     const ageNum = Number(age);
     if (!name.trim()) {
-      Alert.alert('请填写姓名');
+      setError('请填写姓名');
       return;
     }
     if (!Number.isInteger(ageNum) || ageNum < 5 || ageNum > 20) {
-      Alert.alert('请输入合理的年龄（5-20）');
+      setError('请输入合理的年龄（5-20）');
       return;
     }
+    setError(null);
     setSubmitting(true);
     try {
       const created = await api.createStudent({ name: name.trim(), age: ageNum, grade, term });
       await setStudent(created);
       router.replace('/');
     } catch (err) {
-      Alert.alert('创建失败', err instanceof Error ? err.message : String(err));
+      setError(`创建失败：${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setSubmitting(false);
     }
@@ -110,11 +107,21 @@ export default function Onboarding() {
 
       <Pressable
         style={[styles.submit, submitting && styles.submitDisabled]}
-        onPress={submit}
+        onPress={() => void submit()}
         disabled={submitting}
       >
         <Text style={styles.submitText}>{submitting ? '创建中…' : '开始学习'}</Text>
       </Pressable>
+
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+
+      {/* Escape hatch: on web the API URL falls back to the page origin (the Expo
+          dev server), so a first-run user can otherwise get stuck here. */}
+      <Link href="/settings" asChild>
+        <Pressable style={styles.settingsLink}>
+          <Text style={styles.settingsLinkText}>连不上后端？去「设置」改地址</Text>
+        </Pressable>
+      </Link>
     </View>
   );
 }
@@ -153,4 +160,7 @@ const styles = StyleSheet.create({
   },
   submitDisabled: { opacity: 0.5 },
   submitText: { color: '#fff', fontSize: 18, fontWeight: '700' },
+  error: { color: '#b91c1c', fontSize: 14 },
+  settingsLink: { alignItems: 'center', paddingVertical: 8 },
+  settingsLinkText: { color: '#2563eb', fontSize: 15 },
 });

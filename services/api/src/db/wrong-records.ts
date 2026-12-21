@@ -1,5 +1,50 @@
 import { nanoid } from 'nanoid';
+import type { WrongRecord } from '@syq/shared';
 import type { DB } from './connection.js';
+
+export interface WrongRow {
+  id: string;
+  student_id: string;
+  source: string;
+  subject: string;
+  question_type: string;
+  title: string;
+  prompt: string;
+  given_answer: string;
+  expected_answer: string;
+  char_id: string | null;
+  homework_item_id: string | null;
+  image_id: string | null;
+  attempt_id: string | null;
+  miss_count: number;
+  last_missed_at: string;
+  last_reviewed_at: string | null;
+  resolved_at: string | null;
+  next_review_at: string;
+}
+
+export function toWrongRecord(r: WrongRow): WrongRecord {
+  return {
+    id: r.id,
+    studentId: r.student_id,
+    source: r.source as WrongRecord['source'],
+    subject: r.subject as WrongRecord['subject'],
+    questionType: r.question_type,
+    title: r.title,
+    prompt: r.prompt,
+    givenAnswer: r.given_answer,
+    expectedAnswer: r.expected_answer,
+    charId: r.char_id,
+    homeworkItemId: r.homework_item_id,
+    imageId: r.image_id,
+    attemptId: r.attempt_id,
+    missCount: r.miss_count,
+    lastMissedAt: r.last_missed_at,
+    lastReviewedAt: r.last_reviewed_at,
+    resolvedAt: r.resolved_at,
+    nextReviewAt: r.next_review_at,
+  };
+}
 
 const REVIEW_INTERVALS_MS = [
   10 * 60 * 1000,

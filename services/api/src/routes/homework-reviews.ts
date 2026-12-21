@@ -1,32 +1,13 @@
 import { createHash } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import type { MultipartFields } from '@fastify/multipart';
 import { nanoid } from 'nanoid';
 import { z } from 'zod';
 import type { Bbox, HomeworkReview, HomeworkReviewItem } from '@syq/shared';
 import { imageMimeErrorMessage, resolveImageMime } from '../http/image-mime.js';
+import { fieldValue } from '../http/multipart-fields.js';
 import { formatLlmClientError } from '../llm/errors.js';
 import { gradeHomeworkCached } from '../llm/index.js';
-
-const QUESTION_TYPE_LABEL: Record<string, string> = {
-  'word-formation': '组词',
-  'fill-blank': '填空',
-  sentence: '造句',
-  dictation: '听写',
-  'pinyin-to-char': '拼音写字',
-  reading: '阅读',
-  other: '其他',
-};
-
-function fieldValue(fields: MultipartFields, name: string): string | undefined {
-  const f = fields[name];
-  if (!f) return undefined;
-  const item = Array.isArray(f) ? f[0] : f;
-  if (item && typeof item === 'object' && 'value' in item) {
-    return String(item.value);
-  }
-  return undefined;
-}
+import { questionTitle, resolveCharId } from '../questions/metadata.js';
 
 interface ReviewRow {
   id: string;
@@ -99,25 +80,6 @@ function loadReview(db: FastifyInstance['db'], id: string): HomeworkReview | nul
     confirmedAt: review.confirmed_at,
     items: items.map(toItem),
   };
-}
-
-function resolveCharId(
-  db: FastifyInstance['db'],
-  glyph: string | undefined,
-  grade: number,
-  term: 'first' | 'second',
-): string | null {
-  if (!glyph || [...glyph].length !== 1) return null;
-  const row = db
-    .prepare('SELECT id FROM chars WHERE char = ? AND grade = ? AND term = ?')
-    .get(glyph, grade, term) as { id: string } | undefined;
-  return row?.id ?? null;
-}
-
-function itemTitle(questionType: string, prompt: string): string {
-  const label = QUESTION_TYPE_LABEL[questionType] ?? questionType;
-  const short = prompt.length > 24 ? `${prompt.slice(0, 24)}…` : prompt;
-  return `${label}：${short}`;
 }
 
 const PatchBody = z.object({
@@ -310,7 +272,7 @@ export async function registerHomeworkReviewRoutes(app: FastifyInstance): Promis
           nanoid(12),
           review.student_id,
           item.question_type,
-          itemTitle(item.question_type, item.prompt),
+          questionTitle(item.question_type, item.prompt),
           item.prompt,
           item.student_answer,
           item.expected_answer,

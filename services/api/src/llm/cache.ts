@@ -43,3 +43,4 @@ export class LruTtlCache<T> {
 
 export const imageExtractCache = new LruTtlCache<unknown>();
 export const gradeHomeworkCache = new LruTtlCache<unknown>();
+export const extractQuestionsCache = new LruTtlCache<unknown>();

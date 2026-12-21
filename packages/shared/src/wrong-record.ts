@@ -1,6 +1,6 @@
 import type { Term } from './student.js';
 
-export type WrongRecordSource = 'practice' | 'homework';
+export type WrongRecordSource = 'practice' | 'homework' | 'manual';
 
 export type Subject = 'chinese';
 
@@ -17,6 +17,8 @@ export interface WrongRecord {
   charId: string | null;
   homeworkItemId: string | null;
   attemptId: string | null;
+  /** Persisted source photo (question-bank capture, source='manual'). Null otherwise. */
+  imageId: string | null;
   missCount: number;
   lastMissedAt: string;
   lastReviewedAt: string | null;

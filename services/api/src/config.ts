@@ -5,6 +5,9 @@ const Env = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   HOST: z.string().default('0.0.0.0'),
   DATABASE_PATH: z.string().default('./data/syq.db'),
+  // Directory for persisted images (question-bank capture). Defaults to
+  // `<dir of DATABASE_PATH>/images` so it lands on the same NAS volume as the db.
+  IMAGE_DIR: z.string().optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   // Path to a built Expo Web bundle (output of `expo export -p web`).
   // When set and contains index.html, Fastify serves it at `/` with SPA fallback.

@@ -15,8 +15,10 @@ import { registerExerciseRoutes } from './routes/exercises.js';
 import { registerAttemptRoutes } from './routes/attempts.js';
 import { registerWrongRecordRoutes } from './routes/wrong-records.js';
 import { registerHomeworkReviewRoutes } from './routes/homework-reviews.js';
+import { registerImageRoutes } from './routes/images.js';
 import { registerImportRoutes } from './routes/import.js';
 import { registerLlmRoutes } from './routes/llm.js';
+import { registerQuestionRoutes } from './routes/questions.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -60,6 +62,8 @@ export async function buildServer(options: BuildOptions = {}): Promise<FastifyIn
   await app.register(registerAttemptRoutes, { prefix: '/api/attempts' });
   await app.register(registerWrongRecordRoutes, { prefix: '/api/wrong-records' });
   await app.register(registerHomeworkReviewRoutes, { prefix: '/api/homework-reviews' });
+  await app.register(registerQuestionRoutes, { prefix: '/api/questions' });
+  await app.register(registerImageRoutes, { prefix: '/api/images' });
   await app.register(registerImportRoutes, { prefix: '/api/import' });
   await app.register(registerLlmRoutes, { prefix: '/api/llm' });
 

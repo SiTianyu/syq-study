@@ -56,6 +56,13 @@ export default function Home() {
         </Pressable>
       </Link>
 
+      <Link href={'/question-bank' as Href} asChild>
+        <Pressable style={styles.card}>
+          <Text style={styles.cardTitle}>题库 · 录题</Text>
+          <Text style={styles.cardSub}>拍照提取 · 编辑确认 · 存图备用</Text>
+        </Pressable>
+      </Link>
+
       <Link href={'/library/import' as Href} asChild>
         <Pressable style={styles.card}>
           <Text style={styles.cardTitle}>字词库 · 导入</Text>

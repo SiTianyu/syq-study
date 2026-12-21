@@ -1,62 +1,44 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { WrongRecord } from '@syq/shared';
+import { toWrongRecord, type WrongRow } from '../db/wrong-records.js';
+
+const ALLOWED_SOURCES = ['practice', 'homework', 'manual'] as const;
 
 const Query = z.object({
   studentId: z.string(),
   includeResolved: z.coerce.boolean().optional().default(false),
+  // Comma-separated source filter, e.g. "practice,homework". Omit for all sources.
+  source: z.string().optional(),
 });
 
-interface WrongRow {
-  id: string;
-  student_id: string;
-  source: string;
-  subject: string;
-  question_type: string;
-  title: string;
-  prompt: string;
-  given_answer: string;
-  expected_answer: string;
-  char_id: string | null;
-  homework_item_id: string | null;
-  attempt_id: string | null;
-  miss_count: number;
-  last_missed_at: string;
-  last_reviewed_at: string | null;
-  resolved_at: string | null;
-  next_review_at: string;
+function parseSources(raw: string | undefined): string[] {
+  if (!raw) return [];
+  return raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s): s is (typeof ALLOWED_SOURCES)[number] =>
+      (ALLOWED_SOURCES as readonly string[]).includes(s),
+    );
 }
-
-const toWrongRecord = (r: WrongRow): WrongRecord => ({
-  id: r.id,
-  studentId: r.student_id,
-  source: r.source as WrongRecord['source'],
-  subject: r.subject as WrongRecord['subject'],
-  questionType: r.question_type,
-  title: r.title,
-  prompt: r.prompt,
-  givenAnswer: r.given_answer,
-  expectedAnswer: r.expected_answer,
-  charId: r.char_id,
-  homeworkItemId: r.homework_item_id,
-  attemptId: r.attempt_id,
-  missCount: r.miss_count,
-  lastMissedAt: r.last_missed_at,
-  lastReviewedAt: r.last_reviewed_at,
-  resolvedAt: r.resolved_at,
-  nextReviewAt: r.next_review_at,
-});
 
 export async function registerWrongRecordRoutes(app: FastifyInstance): Promise<void> {
   app.get('/', async (req) => {
     const q = Query.parse(req.query);
+    const sources = parseSources(q.source);
+
+    const where: string[] = ['student_id = ?'];
+    const params: unknown[] = [q.studentId];
+    if (!q.includeResolved) where.push('resolved_at IS NULL');
+    if (sources.length > 0) {
+      where.push(`source IN (${sources.map(() => '?').join(', ')})`);
+      params.push(...sources);
+    }
+
     const rows = app.db
       .prepare(
-        `SELECT * FROM wrong_records WHERE student_id = ? ${
-          q.includeResolved ? '' : 'AND resolved_at IS NULL'
-        } ORDER BY last_missed_at DESC`,
+        `SELECT * FROM wrong_records WHERE ${where.join(' AND ')} ORDER BY last_missed_at DESC`,
       )
-      .all(q.studentId) as WrongRow[];
+      .all(...params) as WrongRow[];
     return rows.map(toWrongRecord);
   });
 }
