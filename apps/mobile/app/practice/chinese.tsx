@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import type { Exercise, ExerciseType } from '@syq/shared';
-import { api } from '../lib/api';
-import { useStudentStore } from '../store/student';
+import { api } from '../../lib/api';
+import { useStudentStore } from '../../store/student';
 
 const VALID_TYPES: readonly ExerciseType[] = [
   'pinyin-to-char',
