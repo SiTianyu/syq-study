@@ -1,8 +1,14 @@
 import { createHash } from 'node:crypto';
-import type { Exercise, Subject } from '@syq/shared';
+import type { Subject } from '@syq/shared';
 import { config } from '../config.js';
-import { extractQuestionsCache, gradeHomeworkCache, imageExtractCache } from './cache.js';
+import {
+  extractQuestionsCache,
+  generateSimilarCache,
+  gradeHomeworkCache,
+  imageExtractCache,
+} from './cache.js';
 import { DoubaoProvider } from './providers/doubao.js';
+import type { ChatMessage, ToolCompletion, ToolSpec } from './providers/openai-compat.js';
 import { QwenProvider } from './providers/qwen.js';
 import type {
   AnnotatePinyinInput,
@@ -14,6 +20,7 @@ import type {
   GradeHomeworkInput,
   GradedHomework,
   PinyinAnnotations,
+  SimilarQuestions,
 } from './types.js';
 
 export interface LlmProvider {
@@ -28,8 +35,14 @@ export interface LlmProvider {
    * `seed/build-grade2.ts`; no cache wrapper because it never serves a request.
    */
   annotatePinyin(input: AnnotatePinyinInput): Promise<PinyinAnnotations>;
-  /** Phase 4: wrong record → similar exercises. Stubbed in phase 3. */
-  generateSimilar(input: GenerateSimilarInput): Promise<Exercise[]>;
+  /** Phase C: wrong record + knowledge point → variant exercises. Text-only. */
+  generateSimilar(input: GenerateSimilarInput): Promise<SimilarQuestions>;
+  /**
+   * Phase C: one step of the diagnosis loop. Stateful — the reply depends on the
+   * whole message history — so there is deliberately no cache wrapper (a hit
+   * would replay a stale step).
+   */
+  runAgentTurn(input: { messages: ChatMessage[]; tools: ToolSpec[] }): Promise<ToolCompletion>;
 }
 
 let providerInstance: LlmProvider | null = null;
@@ -119,5 +132,26 @@ export async function extractQuestionsCached(
   const provider = getProvider();
   const result = await provider.extractQuestions(input);
   extractQuestionsCache.set(key, result);
+  return { result, cacheHit: false };
+}
+
+export function similarCacheKey(wrongRecordId: string, count: number): string {
+  return `similar:${wrongRecordId}:${count}`;
+}
+
+export async function generateSimilarCached(
+  input: GenerateSimilarInput,
+  log?: { info: (obj: object, msg: string) => void },
+  // Seam so the diagnosis loop's tests can pass a fake instead of the env-selected provider.
+  provider: Pick<LlmProvider, 'generateSimilar'> = getProvider(),
+): Promise<{ result: SimilarQuestions; cacheHit: boolean }> {
+  const key = similarCacheKey(input.wrongRecord.id, input.count);
+  const cached = generateSimilarCache.get(key) as SimilarQuestions | undefined;
+  if (cached) {
+    log?.info({ key }, 'llm similar cache hit');
+    return { result: cached, cacheHit: true };
+  }
+  const result = await provider.generateSimilar(input);
+  generateSimilarCache.set(key, result);
   return { result, cacheHit: false };
 }

@@ -1,16 +1,25 @@
-import type { Exercise } from '@syq/shared';
 import { config } from '../../config.js';
 import type { LlmProvider } from '../index.js';
 import { buildAnnotatePinyinPrompt } from '../prompts/annotate-pinyin.js';
 import { buildExtractQuestionsPrompt } from '../prompts/extract-questions.js';
 import { buildExtractWordListPrompt } from '../prompts/extract-word-list.js';
 import { buildGradeHomeworkPrompt } from '../prompts/grade-homework.js';
-import { chatCompletion, stripJsonFence, type ChatMessage } from './openai-compat.js';
+import { buildSimilarPrompt } from '../prompts/similar.js';
+import {
+  chatCompletion,
+  chatCompletionWithTools,
+  stripJsonFence,
+  type ChatMessage,
+  type ToolCompletion,
+  type ToolSpec,
+} from './openai-compat.js';
+import { runEmulatedTurn } from './tool-emulation.js';
 import {
   ExtractedQuestionsSchema,
   ExtractedWordListSchema,
   GradedHomeworkSchema,
   PinyinAnnotationsSchema,
+  SimilarQuestionsSchema,
   type AnnotatePinyinInput,
   type ExtractFromImageInput,
   type ExtractQuestionsInput,
@@ -20,6 +29,7 @@ import {
   type GradeHomeworkInput,
   type GradedHomework,
   type PinyinAnnotations,
+  type SimilarQuestions,
 } from '../types.js';
 
 // 阿里云百炼 / DashScope, OpenAI-compatible mode. Fallback for networks that
@@ -168,7 +178,45 @@ export class QwenProvider implements LlmProvider {
     }
   }
 
-  async generateSimilar(_input: GenerateSimilarInput): Promise<Exercise[]> {
-    throw new Error('NOT_IMPLEMENTED_PHASE_4');
+  async generateSimilar(input: GenerateSimilarInput): Promise<SimilarQuestions> {
+    const sysPrompt = buildSimilarPrompt({
+      grade: input.grade,
+      term: input.term,
+      subject: input.wrongRecord.subject,
+      wrongRecord: input.wrongRecord,
+      knowledgePoint: input.knowledgePoint,
+      count: input.count,
+    });
+
+    const run = async () => {
+      const raw = await this.chat(
+        [
+          { role: 'system', content: sysPrompt },
+          { role: 'user', content: `请按 JSON 对象格式返回 questions 数组，共 ${input.count} 道。` },
+        ],
+        0.4,
+      );
+      const parsed = JSON.parse(stripJsonFence(raw)) as unknown;
+      return SimilarQuestionsSchema.parse(parsed);
+    };
+
+    try {
+      return await run();
+    } catch {
+      return await run();
+    }
+  }
+
+  async runAgentTurn(input: { messages: ChatMessage[]; tools: ToolSpec[] }): Promise<ToolCompletion> {
+    if (config.QWEN_TOOLS_MODE === 'json') {
+      return runEmulatedTurn(input, (messages) => this.chat(messages));
+    }
+    return chatCompletionWithTools({
+      baseUrl: config.QWEN_BASE_URL,
+      apiKey: this.apiKey,
+      model: config.QWEN_MODEL,
+      messages: input.messages,
+      tools: input.tools,
+    });
   }
 }

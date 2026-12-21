@@ -1,9 +1,8 @@
 import { z } from 'zod';
 import type {
   Bbox,
-  Char,
-  Exercise,
   HomeworkQuestionType,
+  KnowledgePoint,
   Subject,
   Term,
   WrongRecord,
@@ -110,11 +109,31 @@ export interface AnnotatePinyinInput {
   term: Term;
 }
 
-/** Phase 4 contract — defined early so the provider interface is stable. */
+export const SimilarQuestionSchema = z.object({
+  questionType: z.string().min(1),
+  prompt: z.string().min(1),
+  expectedAnswer: z.string().min(1),
+  // Models sometimes emit 2 as a string or 0/4; clamp rather than reject the batch.
+  difficulty: z.coerce
+    .number()
+    .int()
+    .transform((n) => Math.min(3, Math.max(1, n)) as 1 | 2 | 3),
+});
+
+export const SimilarQuestionsSchema = z.object({
+  questions: z.array(SimilarQuestionSchema).min(1),
+});
+
+export type SimilarQuestions = z.infer<typeof SimilarQuestionsSchema>;
+export type SimilarQuestion = z.infer<typeof SimilarQuestionSchema>;
+
+/** Variant exercises for one wrong record, aimed at one knowledge point. */
 export interface GenerateSimilarInput {
   wrongRecord: WrongRecord;
-  char: Char;
-  examples: Exercise[];
+  knowledgePoint: KnowledgePoint;
+  count: number;
+  grade: number;
+  term: Term;
 }
 
 export type { Bbox, HomeworkQuestionType };

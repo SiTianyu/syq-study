@@ -3,10 +3,22 @@
 // fetch + retry/timeout plumbing lives here; providers only build messages and
 // validate the parsed result.
 
-export interface ChatMessage {
-  role: 'system' | 'user' | 'assistant';
-  content: string | ContentPart[];
+/** OpenAI wire shape of an assistant tool call; `arguments` is a JSON string. */
+export interface WireToolCall {
+  id: string;
+  type: 'function';
+  function: { name: string; arguments: string };
 }
+
+export type ChatMessage =
+  | { role: 'system' | 'user'; content: string | ContentPart[] }
+  | {
+      role: 'assistant';
+      // Null is what the spec uses for a pure tool-call turn.
+      content: string | ContentPart[] | null;
+      tool_calls?: WireToolCall[];
+    }
+  | { role: 'tool'; tool_call_id: string; content: string };
 
 export type ContentPart =
   | { type: 'text'; text: string }
@@ -88,4 +100,112 @@ export function stripJsonFence(raw: string): string {
   const trimmed = raw.trim();
   const fence = /^```(?:json)?\s*\n?([\s\S]*?)\n?```$/i.exec(trimmed);
   return (fence?.[1] ?? trimmed).trim();
+}
+
+export interface ToolSpec {
+  name: string;
+  description: string;
+  /** JSON Schema object for the arguments. */
+  parameters: Record<string, unknown>;
+}
+
+export interface ParsedToolCall {
+  id: string;
+  name: string;
+  /** Raw JSON string as sent by the model; the caller validates it. */
+  arguments: string;
+}
+
+export interface ToolCompletionOptions extends ChatCompletionOptions {
+  tools: ToolSpec[];
+  toolChoice?: 'auto' | 'required' | 'none';
+}
+
+export interface ToolCompletion {
+  content: string | null;
+  toolCalls: ParsedToolCall[];
+}
+
+interface ToolCompletionResponse {
+  choices?: Array<{
+    message?: {
+      content?: string | null;
+      tool_calls?: Array<{
+        id?: string;
+        function?: { name?: string; arguments?: string };
+      }>;
+    };
+  }>;
+  error?: { message?: string };
+}
+
+/** Pure so it can be unit-tested without fetch. */
+export function parseToolCompletion(data: ToolCompletionResponse): ToolCompletion {
+  const message = data.choices?.[0]?.message;
+  const toolCalls: ParsedToolCall[] = [];
+  for (const [i, c] of (message?.tool_calls ?? []).entries()) {
+    const name = c.function?.name;
+    if (!name) continue;
+    toolCalls.push({
+      // Some compat gateways omit ids; the follow-up tool message needs one to point at.
+      id: c.id || `call_${i}`,
+      name,
+      arguments: c.function?.arguments ?? '',
+    });
+  }
+  const content = message?.content ? message.content : null;
+  if (content === null && toolCalls.length === 0) {
+    throw new Error('LLM returned neither content nor tool calls');
+  }
+  return { content, toolCalls };
+}
+
+/**
+ * Chat completion with OpenAI-style function calling. Separate from
+ * chatCompletion because that one's contract is "string content or throw".
+ */
+export async function chatCompletionWithTools(
+  opts: ToolCompletionOptions,
+): Promise<ToolCompletion> {
+  const url = `${opts.baseUrl.replace(/\/$/, '')}/chat/completions`;
+  const body: Record<string, unknown> = {
+    model: opts.model,
+    messages: opts.messages,
+    temperature: opts.temperature ?? 0,
+    tools: opts.tools.map((t) => ({
+      type: 'function',
+      function: { name: t.name, description: t.description, parameters: t.parameters },
+    })),
+    tool_choice: opts.toolChoice ?? 'auto',
+  };
+
+  let lastErr: Error | null = null;
+  for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${opts.apiKey}`,
+        },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+      const data = (await res.json()) as ToolCompletionResponse;
+      if (!res.ok) {
+        throw new Error(data.error?.message ?? `LLM HTTP ${res.status}`);
+      }
+      return parseToolCompletion(data);
+    } catch (err) {
+      lastErr = err instanceof Error ? err : new Error(String(err));
+      if (attempt < MAX_RETRIES - 1) {
+        await sleep(500 * 2 ** attempt);
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw lastErr ?? new Error('LLM request failed');
 }

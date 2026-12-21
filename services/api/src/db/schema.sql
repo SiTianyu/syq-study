@@ -182,3 +182,56 @@ CREATE TABLE IF NOT EXISTS mastery_records (
   updated_at         TEXT NOT NULL,
   PRIMARY KEY (student_id, knowledge_point_id)
 );
+
+-- Phase C: diagnosis agent. Additive only. agent_steps is the sole source for
+-- rebuilding a loop after a pause/restart; the other tables are the outputs
+-- the UI reads.
+CREATE TABLE IF NOT EXISTS diagnosis_sessions (
+  id                 TEXT PRIMARY KEY,
+  student_id         TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  wrong_record_id    TEXT NOT NULL REFERENCES wrong_records(id) ON DELETE CASCADE,
+  status             TEXT NOT NULL CHECK (status IN ('running', 'awaiting_parent', 'completed', 'failed')),
+  knowledge_point_id TEXT REFERENCES knowledge_points(id),
+  error_type         TEXT CHECK (error_type IN ('concept', 'method', 'reasoning', 'calculation', 'reading', 'transfer', 'unknown')),
+  confidence         REAL CHECK (confidence BETWEEN 0 AND 1),
+  parent_summary     TEXT,
+  error_message      TEXT,
+  created_at         TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  completed_at       TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_diagnosis_sessions_record ON diagnosis_sessions (wrong_record_id, created_at);
+
+CREATE TABLE IF NOT EXISTS agent_steps (
+  id         TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL REFERENCES diagnosis_sessions(id) ON DELETE CASCADE,
+  seq        INTEGER NOT NULL,
+  role       TEXT NOT NULL CHECK (role IN ('assistant', 'tool', 'parent_input', 'nudge')),
+  tool_name  TEXT,
+  payload    TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  UNIQUE (session_id, seq)
+);
+
+CREATE TABLE IF NOT EXISTS diagnosis_probes (
+  id          TEXT PRIMARY KEY,
+  session_id  TEXT NOT NULL REFERENCES diagnosis_sessions(id) ON DELETE CASCADE,
+  question    TEXT NOT NULL,
+  purpose     TEXT NOT NULL,
+  outcome     TEXT CHECK (outcome IN ('got_it', 'partial', 'no')),
+  parent_note TEXT,
+  answered_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_diagnosis_probes_session ON diagnosis_probes (session_id);
+
+CREATE TABLE IF NOT EXISTS variant_exercises (
+  id              TEXT PRIMARY KEY,
+  session_id      TEXT NOT NULL REFERENCES diagnosis_sessions(id) ON DELETE CASCADE,
+  wrong_record_id TEXT NOT NULL REFERENCES wrong_records(id) ON DELETE CASCADE,
+  question_type   TEXT NOT NULL,
+  prompt          TEXT NOT NULL,
+  expected_answer TEXT NOT NULL,
+  difficulty      INTEGER NOT NULL DEFAULT 2 CHECK (difficulty BETWEEN 1 AND 3),
+  outcome         TEXT CHECK (outcome IN ('correct', 'wrong')),
+  answered_at     TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_variant_exercises_session ON variant_exercises (session_id);

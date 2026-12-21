@@ -9,6 +9,8 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { config } from './config.js';
 import { openDatabase, type DB } from './db/connection.js';
 import { registerStudentRoutes } from './routes/students.js';
+import type { AgentProvider } from './agent/types.js';
+import { registerDiagnosisRoutes } from './routes/diagnoses.js';
 import { registerCharRoutes } from './routes/chars.js';
 import { registerWordRoutes } from './routes/words.js';
 import { registerExerciseRoutes } from './routes/exercises.js';
@@ -29,6 +31,8 @@ declare module 'fastify' {
 
 export interface BuildOptions {
   db?: DB;
+  /** Diagnosis-loop LLM; tests inject a scripted fake. Defaults to the env-selected provider. */
+  provider?: AgentProvider;
 }
 
 export async function buildServer(options: BuildOptions = {}): Promise<FastifyInstance> {
@@ -68,6 +72,10 @@ export async function buildServer(options: BuildOptions = {}): Promise<FastifyIn
   await app.register(registerImageRoutes, { prefix: '/api/images' });
   await app.register(registerImportRoutes, { prefix: '/api/import' });
   await app.register(registerLlmRoutes, { prefix: '/api/llm' });
+  await app.register(registerDiagnosisRoutes, {
+    prefix: '/api/diagnoses',
+    ...(options.provider ? { provider: options.provider } : {}),
+  });
 
   // Optional: serve a built Web bundle (`expo export -p web`) at `/` with SPA fallback.
   // Routes above match first; static only handles the rest. /api/* and /health are

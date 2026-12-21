@@ -108,9 +108,69 @@ describe('QwenProvider.gradeHomework', () => {
 });
 
 describe('QwenProvider.generateSimilar', () => {
-  it('throws phase-4 not-implemented', async () => {
-    await expect(
-      new QwenProvider().generateSimilar({} as never),
-    ).rejects.toThrow('NOT_IMPLEMENTED_PHASE_4');
+  it('parses a fenced questions object and clamps difficulty', async () => {
+    vi.stubGlobal(
+      'fetch',
+      mockChatResponse(
+        '```json\n{"questions":[{"questionType":"oral-calc","prompt":"7+6=□","expectedAnswer":"13","difficulty":"5"}]}\n```',
+      ),
+    );
+    const result = await new QwenProvider().generateSimilar({
+      wrongRecord: {
+        id: 'w',
+        studentId: 's',
+        source: 'homework',
+        subject: 'math',
+        questionType: 'oral-calc',
+        title: 't',
+        prompt: '8+5=□',
+        givenAnswer: '12',
+        expectedAnswer: '13',
+        charId: null,
+        homeworkItemId: null,
+        attemptId: null,
+        imageId: null,
+        missCount: 1,
+        lastMissedAt: '',
+        lastReviewedAt: null,
+        resolvedAt: null,
+        nextReviewAt: '',
+      },
+      knowledgePoint: {
+        id: 'math.g1.add20',
+        subject: 'math',
+        grade: 1,
+        term: null,
+        name: '20以内加减法',
+        parentId: 'math.g1',
+        description: '',
+        sortIndex: 0,
+      },
+      count: 1,
+      grade: 1,
+      term: 'first',
+    });
+    expect(result.questions).toEqual([
+      { questionType: 'oral-calc', prompt: '7+6=□', expectedAnswer: '13', difficulty: 3 },
+    ]);
+  });
+});
+
+describe('QwenProvider.runAgentTurn', () => {
+  it('returns tool calls from the native tools endpoint', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          choices: [{ message: { content: null, tool_calls: [{ id: 'c1', function: { name: 'finish', arguments: '{}' } }] } }],
+        }),
+      })) as unknown as typeof fetch,
+    );
+    const r = await new QwenProvider().runAgentTurn({
+      messages: [{ role: 'user', content: 'x' }],
+      tools: [{ name: 'finish', description: 'd', parameters: { type: 'object', properties: {} } }],
+    });
+    expect(r.toolCalls[0]!.name).toBe('finish');
   });
 });
