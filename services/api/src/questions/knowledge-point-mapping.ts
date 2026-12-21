@@ -67,7 +67,7 @@ function mathLeaf(i: MappingInput): string | null {
 /** Resolve to a knowledge point id; anything unrecognised lands on the subject root. */
 export function mapToKnowledgePoint(input: MappingInput): string {
   const root = input.subject;
-  // The chinese tree stops at 二年级; math now reaches 三年级.
+  // The chinese tree stops at 二年级.
   const maxGrade = input.subject === 'math' ? 3 : 2;
   if (input.grade < 1 || input.grade > maxGrade) return root;
   const leaf =

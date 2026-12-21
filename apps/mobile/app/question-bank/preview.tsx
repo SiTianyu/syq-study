@@ -111,7 +111,6 @@ export default function QuestionPreview() {
           <TextInput
             style={styles.input}
             value={q.expectedAnswer}
-            // Editing the answer is the parent's check, so the warning has done its job.
             onChangeText={(t) => patch(idx, { expectedAnswer: t, answerUnverified: false })}
             placeholder="可留空"
             placeholderTextColor="#9ca3af"
