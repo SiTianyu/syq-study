@@ -2,6 +2,8 @@ import type {
   Attempt,
   AttemptInput,
   Char,
+  CreateDiagnosisResponse,
+  DiagnosisDetail,
   Exercise,
   ExtractedQuestion,
   ExtractQuestionsResult,
@@ -10,10 +12,14 @@ import type {
   ImportConfirmInput,
   ImportConfirmResult,
   ImportPreview,
+  KnowledgePoint,
   Student,
   StudentInput,
+  ProbeOutcome,
   StudentProfile,
   Subject,
+  ErrorType,
+  VariantOutcome,
   WrongRecord,
 } from '@syq/shared';
 import type { PickedImage } from '../components/ImagePicker';
@@ -204,6 +210,56 @@ export const api = {
     request(
       `/api/questions?studentId=${encodeURIComponent(studentId)}${subject ? `&subject=${subject}` : ''}`,
     ),
+
+  // Diagnosis (phase C). A 409 means the record already has an open session; its id is in the body.
+  startDiagnosis: async (wrongRecordId: string): Promise<CreateDiagnosisResponse> => {
+    try {
+      return await request('/api/diagnoses', {
+        method: 'POST',
+        body: JSON.stringify({ wrongRecordId }),
+      });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        const body = JSON.parse(err.message.slice('409: '.length)) as { sessionId?: string };
+        if (body.sessionId) return { sessionId: body.sessionId };
+      }
+      throw err;
+    }
+  },
+
+  getDiagnosis: (id: string): Promise<DiagnosisDetail> =>
+    request(`/api/diagnoses/${encodeURIComponent(id)}`),
+
+  diagnosisCandidates: (id: string): Promise<KnowledgePoint[]> =>
+    request(`/api/diagnoses/${encodeURIComponent(id)}/candidates`),
+
+  answerProbe: (
+    id: string,
+    body: { probeId: string; outcome: ProbeOutcome; parentNote?: string },
+  ): Promise<{ status: string }> =>
+    request(`/api/diagnoses/${encodeURIComponent(id)}/probes`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  correctDiagnosis: (
+    id: string,
+    body: { knowledgePointId?: string; errorType?: ErrorType },
+  ): Promise<DiagnosisDetail> =>
+    request(`/api/diagnoses/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+
+  answerVariant: (
+    id: string,
+    variantId: string,
+    outcome: VariantOutcome,
+  ): Promise<{ resolvedWrongRecord: boolean }> =>
+    request(`/api/diagnoses/${encodeURIComponent(id)}/variants/${encodeURIComponent(variantId)}`, {
+      method: 'POST',
+      body: JSON.stringify({ outcome }),
+    }),
 
   imageUrl: async (id: string): Promise<string | null> => {
     const base = await getApiUrl();

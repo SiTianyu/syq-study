@@ -13,10 +13,12 @@ import type { Subject, WrongRecord } from '@syq/shared';
 import { SubjectToggle } from '../../components/SubjectToggle';
 import { api } from '../../lib/api';
 import { getApiUrl } from '../../lib/storage';
+import { useDiagnosisStore } from '../../store/diagnosis';
 import { useStudentStore } from '../../store/student';
 
 export default function QuestionBank() {
   const router = useRouter();
+  const startDiagnosis = useDiagnosisStore((s) => s.start);
   const student = useStudentStore((s) => s.student);
   const [items, setItems] = useState<WrongRecord[]>([]);
   const [base, setBase] = useState<string | null>(null);
@@ -89,6 +91,16 @@ export default function QuestionBank() {
                   {item.expectedAnswer ? (
                     <Text style={styles.answer}>参考：{item.expectedAnswer}</Text>
                   ) : null}
+                  <Pressable
+                    style={styles.diagnose}
+                    onPress={() =>
+                      void startDiagnosis(item.id).then((sid) =>
+                        router.push(`/diagnosis/${sid}` as Href),
+                      )
+                    }
+                  >
+                    <Text style={styles.diagnoseText}>诊断</Text>
+                  </Pressable>
                 </View>
               </View>
             );
@@ -124,4 +136,14 @@ const styles = StyleSheet.create({
   title: { fontSize: 16, fontWeight: '600' },
   prompt: { fontSize: 14, color: '#444' },
   answer: { fontSize: 13, color: '#555' },
+  diagnose: {
+    alignSelf: 'flex-start',
+    minHeight: 44,
+    paddingHorizontal: 20,
+    justifyContent: 'center',
+    borderRadius: 8,
+    backgroundColor: '#2563eb',
+    marginTop: 4,
+  },
+  diagnoseText: { color: '#fff', fontSize: 16, fontWeight: '600' },
 });

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { type Href, Stack, useRouter } from 'expo-router';
 import type { Subject, WrongRecord } from '@syq/shared';
 import { SubjectToggle } from '../components/SubjectToggle';
 import { api } from '../lib/api';
+import { useDiagnosisStore } from '../store/diagnosis';
 import { useStudentStore } from '../store/student';
 
 const SOURCE_LABEL: Record<string, string> = {
@@ -12,6 +13,8 @@ const SOURCE_LABEL: Record<string, string> = {
 };
 
 export default function WrongBook() {
+  const router = useRouter();
+  const startDiagnosis = useDiagnosisStore((s) => s.start);
   const student = useStudentStore((s) => s.student);
   const [items, setItems] = useState<WrongRecord[]>([]);
   const [subject, setSubject] = useState<Subject>('chinese');
@@ -59,6 +62,14 @@ export default function WrongBook() {
                 你的答案：{item.givenAnswer || '—'} · 参考：{item.expectedAnswer || '—'}
               </Text>
               <Text style={styles.miss}>错 {item.missCount} 次</Text>
+              <Pressable
+                style={styles.diagnose}
+                onPress={() =>
+                  void startDiagnosis(item.id).then((sid) => router.push(`/diagnosis/${sid}` as Href))
+                }
+              >
+                <Text style={styles.diagnoseText}>诊断</Text>
+              </Pressable>
             </View>
           )}
         />
@@ -90,4 +101,14 @@ const styles = StyleSheet.create({
   prompt: { fontSize: 14, color: '#444' },
   answer: { fontSize: 13, color: '#555' },
   miss: { fontSize: 12, color: '#dc2626' },
+  diagnose: {
+    alignSelf: 'flex-start',
+    minHeight: 44,
+    paddingHorizontal: 20,
+    justifyContent: 'center',
+    borderRadius: 8,
+    backgroundColor: '#2563eb',
+    marginTop: 4,
+  },
+  diagnoseText: { color: '#fff', fontSize: 16, fontWeight: '600' },
 });

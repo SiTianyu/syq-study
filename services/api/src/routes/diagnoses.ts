@@ -10,7 +10,9 @@ import type {
   DiagnosisStatus,
   DiagnosisTrajectoryStep,
   ErrorType,
+  KnowledgePoint,
   ProbeOutcome,
+  Subject,
   VariantExercise,
   VariantOutcome,
 } from '@syq/shared';
@@ -231,6 +233,19 @@ export async function registerDiagnosisRoutes(
     const session = findSession((req.params as { id: string }).id);
     if (!session) return reply.notFound('diagnosis not found');
     return loadDetail(db, session);
+  });
+
+  // Feeds the parent-correction picker; same list PATCH validates against.
+  app.get('/:id/candidates', async (req, reply): Promise<KnowledgePoint[]> => {
+    const session = findSession((req.params as { id: string }).id);
+    if (!session) return reply.notFound('diagnosis not found');
+    const wrong = db.prepare('SELECT subject FROM wrong_records WHERE id = ?').get(session.wrong_record_id) as {
+      subject: Subject;
+    };
+    const student = db.prepare('SELECT grade FROM students WHERE id = ?').get(session.student_id) as {
+      grade: number;
+    };
+    return candidateKnowledgePoints(db, wrong.subject, student.grade);
   });
 
   app.post('/:id/probes', async (req, reply) => {

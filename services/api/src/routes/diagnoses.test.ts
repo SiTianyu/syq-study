@@ -202,6 +202,18 @@ describe('parent correction (PATCH)', () => {
   });
 });
 
+describe('GET /api/diagnoses/:id/candidates', () => {
+  it('lists leaf knowledge points for the record subject and 404s on unknown sessions', async () => {
+    const ctx = await boot([{ tool: 'get_learning_context', args: {} }, DIAGNOSE, FINISH]);
+    const id = await create(ctx.app, ctx.wrongRecordId);
+    const res = await ctx.app.inject({ method: 'GET', url: `/api/diagnoses/${id}/candidates` });
+    expect(res.statusCode).toBe(200);
+    expect(res.json<{ id: string }[]>().map((k) => k.id)).toContain('math.g1.add20');
+    expect((await ctx.app.inject({ method: 'GET', url: '/api/diagnoses/nope/candidates' })).statusCode).toBe(404);
+    await ctx.app.close();
+  });
+});
+
 describe('variant results', () => {
   async function completedWithVariants() {
     const ctx = await boot([DIAGNOSE, { tool: 'generate_variants', args: { count: 2 } }, FINISH]);
