@@ -26,6 +26,18 @@ describe('stripJsonFence', () => {
     const raw = '  {"a":1}  ';
     expect(stripJsonFence(raw)).toBe('{"a":1}');
   });
+
+  it.each([
+    ['trailing prose', '{"a":1}\n\n以上是生成的题目。'],
+    ['trailing prose after a fence', '```json\n{"a":1}\n```\n说明：略'],
+    ['braces and quotes inside strings', '{"a":"x}\\"{y"}\n备注'],
+  ])('drops %s after the JSON value', (_name, raw) => {
+    expect(() => JSON.parse(stripJsonFence(raw))).not.toThrow();
+  });
+
+  it('keeps arrays whole when followed by prose', () => {
+    expect(JSON.parse(stripJsonFence('[{"a":1},{"a":2}]\n好了'))).toEqual([{ a: 1 }, { a: 2 }]);
+  });
 });
 
 describe('parseToolCompletion', () => {

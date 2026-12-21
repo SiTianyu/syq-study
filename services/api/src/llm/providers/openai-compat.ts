@@ -98,8 +98,26 @@ export async function chatCompletion(opts: ChatCompletionOptions): Promise<strin
  */
 export function stripJsonFence(raw: string): string {
   const trimmed = raw.trim();
-  const fence = /^```(?:json)?\s*\n?([\s\S]*?)\n?```$/i.exec(trimmed);
-  return (fence?.[1] ?? trimmed).trim();
+  const fence = /^```(?:json)?\s*\n?([\s\S]*?)\n?```/i.exec(trimmed);
+  return firstJsonValue((fence?.[1] ?? trimmed).trim());
+}
+
+// Qwen sometimes appends a sentence after the JSON, which JSON.parse rejects.
+function firstJsonValue(s: string): string {
+  const open = s[0];
+  if (open !== '{' && open !== '[') return s;
+  let depth = 0;
+  let inString = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (inString) {
+      if (c === '\\') i++;
+      else if (c === '"') inString = false;
+    } else if (c === '"') inString = true;
+    else if (c === '{' || c === '[') depth++;
+    else if ((c === '}' || c === ']') && --depth === 0) return s.slice(0, i + 1);
+  }
+  return s;
 }
 
 export interface ToolSpec {
