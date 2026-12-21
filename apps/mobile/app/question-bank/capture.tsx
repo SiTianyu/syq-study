@@ -10,8 +10,9 @@ import {
   View,
 } from 'react-native';
 import { type Href, Stack, useRouter } from 'expo-router';
-import type { ExtractedQuestion } from '@syq/shared';
+import type { ExtractedQuestion, Subject } from '@syq/shared';
 import { ImagePicker, type PickedImage } from '../../components/ImagePicker';
+import { SubjectToggle, SUBJECT_LABEL } from '../../components/SubjectToggle';
 import { api, ApiError } from '../../lib/api';
 import { useQuestionCaptureStore } from '../../store/question-capture';
 import { useStudentStore } from '../../store/student';
@@ -27,6 +28,7 @@ export default function QuestionCapture() {
   const { setCapture } = useQuestionCaptureStore();
   const [picked, setPicked] = useState<PickedImage | null>(null);
   const [uri, setUri] = useState<string>('');
+  const [subject, setSubject] = useState<Subject>('chinese');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,7 +42,7 @@ export default function QuestionCapture() {
 
   const goPreview = (questions: ExtractedQuestion[]) => {
     if (!picked) return;
-    setCapture(picked, questions);
+    setCapture(picked, questions, subject);
     router.push('/question-bank/preview' as Href);
   };
 
@@ -49,7 +51,7 @@ export default function QuestionCapture() {
     setLoading(true);
     setError(null);
     try {
-      const { questions } = await api.extractQuestions(picked, { studentId: student.id });
+      const { questions } = await api.extractQuestions(picked, { studentId: student.id, subject });
       goPreview(questions);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : String(err));
@@ -65,8 +67,9 @@ export default function QuestionCapture() {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: '录题' }} />
+      <SubjectToggle value={subject} onChange={setSubject} disabled={loading} />
       <Text style={styles.hint}>
-        拍摄或上传一道印刷题目。AI 会提取题干和参考答案，下一步可编辑确认后入库。
+        拍摄或上传一道{SUBJECT_LABEL[subject]}印刷题目。AI 会提取题干和参考答案，下一步可编辑确认后入库。
       </Text>
 
       {!picked ? (

@@ -9,7 +9,8 @@ import {
   View,
 } from 'react-native';
 import { type Href, Stack, useFocusEffect, useRouter } from 'expo-router';
-import type { WrongRecord } from '@syq/shared';
+import type { Subject, WrongRecord } from '@syq/shared';
+import { SubjectToggle } from '../../components/SubjectToggle';
 import { api } from '../../lib/api';
 import { getApiUrl } from '../../lib/storage';
 import { useStudentStore } from '../../store/student';
@@ -19,6 +20,7 @@ export default function QuestionBank() {
   const student = useStudentStore((s) => s.student);
   const [items, setItems] = useState<WrongRecord[]>([]);
   const [base, setBase] = useState<string | null>(null);
+  const [subject, setSubject] = useState<Subject>('chinese');
   const [loading, setLoading] = useState(true);
 
   useFocusEffect(
@@ -29,7 +31,7 @@ export default function QuestionBank() {
         setLoading(true);
         try {
           const [data, apiBase] = await Promise.all([
-            api.questionBank(student.id),
+            api.questionBank(student.id, subject),
             getApiUrl(),
           ]);
           if (!active) return;
@@ -42,7 +44,7 @@ export default function QuestionBank() {
       return () => {
         active = false;
       };
-    }, [student]),
+    }, [student, subject]),
   );
 
   if (!student) return null;
@@ -53,6 +55,8 @@ export default function QuestionBank() {
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ title: '题库' }} />
+
+      <SubjectToggle value={subject} onChange={setSubject} />
 
       <Pressable
         style={styles.captureBtn}

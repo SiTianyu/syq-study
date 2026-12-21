@@ -8,7 +8,9 @@ import {
   View,
 } from 'react-native';
 import { type Href, Stack, useRouter } from 'expo-router';
+import type { Subject } from '@syq/shared';
 import { ImagePicker, type PickedImage } from '../../components/ImagePicker';
+import { SubjectToggle, SUBJECT_LABEL } from '../../components/SubjectToggle';
 import { api, ApiError } from '../../lib/api';
 import { useHomeworkStore } from '../../store/homework';
 import { useStudentStore } from '../../store/student';
@@ -17,6 +19,7 @@ export default function HomeworkCheck() {
   const router = useRouter();
   const { student } = useStudentStore();
   const { setImageUri } = useHomeworkStore();
+  const [subject, setSubject] = useState<Subject>('chinese');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,7 +35,7 @@ export default function HomeworkCheck() {
           ? URL.createObjectURL(img.data)
           : '';
     try {
-      const review = await api.gradeHomework(img, { studentId: student.id });
+      const review = await api.gradeHomework(img, { studentId: student.id, subject });
       setImageUri(localUri || null);
       router.push(`/homework/review/${review.id}` as Href);
     } catch (err) {
@@ -45,8 +48,9 @@ export default function HomeworkCheck() {
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ title: '检查作业' }} />
+      <SubjectToggle value={subject} onChange={setSubject} disabled={loading} />
       <Text style={styles.hint}>
-        拍摄或选择已完成的语文作业。AI 会逐题判对错，家长确认后才进入错题本。
+        拍摄或选择已完成的{SUBJECT_LABEL[subject]}作业。AI 会逐题判对错，家长确认后才进入错题本。
       </Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {loading ? (

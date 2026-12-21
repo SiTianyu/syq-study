@@ -12,6 +12,7 @@ import type {
   ImportPreview,
   Student,
   StudentInput,
+  Subject,
   WrongRecord,
 } from '@syq/shared';
 import type { PickedImage } from '../components/ImagePicker';
@@ -63,22 +64,24 @@ export const api = {
 
   wrongRecords: (
     studentId: string,
-    opts: { source?: string } = {},
+    opts: { source?: string; subject?: Subject } = {},
   ): Promise<WrongRecord[]> => {
     const q = new URLSearchParams({ studentId });
     if (opts.source) q.set('source', opts.source);
+    if (opts.subject) q.set('subject', opts.subject);
     return request(`/api/wrong-records?${q.toString()}`);
   },
 
   gradeHomework: async (
     image: PickedImage,
-    opts: { studentId: string },
+    opts: { studentId: string; subject: Subject },
   ): Promise<HomeworkReview> => {
     const base = await getApiUrl();
     if (!base) throw new ApiError(0, 'API URL not configured');
     const form = new FormData();
     // Text fields must come before the file: @fastify/multipart req.file() only exposes prior parts.
     form.append('studentId', opts.studentId);
+    form.append('subject', opts.subject);
     appendImageToFormData(form, image);
 
     const url = `${base.replace(/\/$/, '')}/api/homework-reviews/grade`;
@@ -154,12 +157,13 @@ export const api = {
   // Question-bank capture (phase 3.5).
   extractQuestions: async (
     image: PickedImage,
-    opts: { studentId: string },
+    opts: { studentId: string; subject: Subject },
   ): Promise<ExtractQuestionsResult> => {
     const base = await getApiUrl();
     if (!base) throw new ApiError(0, 'API URL not configured');
     const form = new FormData();
     form.append('studentId', opts.studentId);
+    form.append('subject', opts.subject);
     appendImageToFormData(form, image);
 
     const url = `${base.replace(/\/$/, '')}/api/questions/extract`;
@@ -173,12 +177,13 @@ export const api = {
 
   createQuestions: async (
     image: PickedImage,
-    opts: { studentId: string; questions: ExtractedQuestion[] },
+    opts: { studentId: string; subject: Subject; questions: ExtractedQuestion[] },
   ): Promise<WrongRecord[]> => {
     const base = await getApiUrl();
     if (!base) throw new ApiError(0, 'API URL not configured');
     const form = new FormData();
     form.append('studentId', opts.studentId);
+    form.append('subject', opts.subject);
     form.append('questions', JSON.stringify(opts.questions));
     appendImageToFormData(form, image);
 
@@ -191,8 +196,10 @@ export const api = {
     return (await res.json()) as WrongRecord[];
   },
 
-  questionBank: (studentId: string): Promise<WrongRecord[]> =>
-    request(`/api/questions?studentId=${encodeURIComponent(studentId)}`),
+  questionBank: (studentId: string, subject?: Subject): Promise<WrongRecord[]> =>
+    request(
+      `/api/questions?studentId=${encodeURIComponent(studentId)}${subject ? `&subject=${subject}` : ''}`,
+    ),
 
   imageUrl: async (id: string): Promise<string | null> => {
     const base = await getApiUrl();

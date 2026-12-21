@@ -84,6 +84,7 @@ export class QwenProvider implements LlmProvider {
     const sysPrompt = buildGradeHomeworkPrompt({
       grade: input.grade,
       term: input.term,
+      subject: input.subject,
     });
 
     const run = async () => {
@@ -116,6 +117,7 @@ export class QwenProvider implements LlmProvider {
     const sysPrompt = buildExtractQuestionsPrompt({
       grade: input.grade,
       term: input.term,
+      subject: input.subject,
     });
 
     const run = async () => {

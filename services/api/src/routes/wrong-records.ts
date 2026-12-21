@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { toWrongRecord, type WrongRow } from '../db/wrong-records.js';
+import { parseSubject } from '../questions/metadata.js';
 
 const ALLOWED_SOURCES = ['practice', 'homework', 'manual'] as const;
 
@@ -9,6 +10,7 @@ const Query = z.object({
   includeResolved: z.coerce.boolean().optional().default(false),
   // Comma-separated source filter, e.g. "practice,homework". Omit for all sources.
   source: z.string().optional(),
+  subject: z.string().optional(),
 });
 
 function parseSources(raw: string | undefined): string[] {
@@ -22,8 +24,10 @@ function parseSources(raw: string | undefined): string[] {
 }
 
 export async function registerWrongRecordRoutes(app: FastifyInstance): Promise<void> {
-  app.get('/', async (req) => {
+  app.get('/', async (req, reply) => {
     const q = Query.parse(req.query);
+    const subject = q.subject === undefined ? undefined : parseSubject(q.subject);
+    if (subject === null) return reply.badRequest('invalid subject');
     const sources = parseSources(q.source);
 
     const where: string[] = ['student_id = ?'];
@@ -32,6 +36,11 @@ export async function registerWrongRecordRoutes(app: FastifyInstance): Promise<v
     if (sources.length > 0) {
       where.push(`source IN (${sources.map(() => '?').join(', ')})`);
       params.push(...sources);
+    }
+
+    if (subject) {
+      where.push('subject = ?');
+      params.push(subject);
     }
 
     const rows = app.db

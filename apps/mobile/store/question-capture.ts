@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { ExtractedQuestion } from '@syq/shared';
+import type { ExtractedQuestion, Subject } from '@syq/shared';
 import type { PickedImage } from '../components/ImagePicker';
 
 interface QuestionCaptureState {
@@ -7,13 +7,15 @@ interface QuestionCaptureState {
   image: PickedImage | null;
   /** Pre-filled (LLM) or blank (manual) questions, edited in the preview screen. */
   questions: ExtractedQuestion[];
-  setCapture: (image: PickedImage, questions: ExtractedQuestion[]) => void;
+  subject: Subject;
+  setCapture: (image: PickedImage, questions: ExtractedQuestion[], subject: Subject) => void;
   clear: () => void;
 }
 
 export const useQuestionCaptureStore = create<QuestionCaptureState>((set) => ({
   image: null,
   questions: [],
-  setCapture: (image, questions) => set({ image, questions }),
-  clear: () => set({ image: null, questions: [] }),
+  subject: 'chinese',
+  setCapture: (image, questions, subject) => set({ image, questions, subject }),
+  clear: () => set({ image: null, questions: [], subject: 'chinese' }),
 }));

@@ -9,4 +9,19 @@ describe('buildGradeHomeworkPrompt', () => {
     expect(p).toContain('questionType');
     expect(p).toContain('bbox');
   });
+
+  it('chinese stays the default', () => {
+    const p = buildGradeHomeworkPrompt({ grade: 1, term: 'first' });
+    expect(p).toContain('语文老师');
+    expect(p).toBe(buildGradeHomeworkPrompt({ grade: 1, term: 'first', subject: 'chinese' }));
+  });
+
+  it('math variant asks for parseable expressions', () => {
+    const p = buildGradeHomeworkPrompt({ grade: 1, term: 'first', subject: 'math' });
+    expect(p).toContain('数学老师');
+    expect(p).toContain('8+5=□');
+    expect(p).toContain('口算');
+    expect(p).toContain('isCorrect');
+    expect(p).not.toContain('语文');
+  });
 });

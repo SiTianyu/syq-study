@@ -7,7 +7,8 @@ import { imageMimeErrorMessage, resolveImageMime } from '../http/image-mime.js';
 import { fieldValue } from '../http/multipart-fields.js';
 import { formatLlmClientError } from '../llm/errors.js';
 import { gradeHomeworkCached } from '../llm/index.js';
-import { questionTitle, resolveCharId } from '../questions/metadata.js';
+import { reconcileMathItems } from '../math/reconcile.js';
+import { parseSubject, questionTitle, resolveCharId } from '../questions/metadata.js';
 
 interface ReviewRow {
   id: string;
@@ -109,6 +110,8 @@ export async function registerHomeworkReviewRoutes(app: FastifyInstance): Promis
     if (!studentId) {
       return reply.badRequest('missing studentId');
     }
+    const subject = parseSubject(fieldValue(data.fields, 'subject'));
+    if (!subject) return reply.badRequest('invalid subject');
 
     const student = app.db
       .prepare('SELECT id, grade, term FROM students WHERE id = ?')
@@ -131,11 +134,20 @@ export async function registerHomeworkReviewRoutes(app: FastifyInstance): Promis
           mimeType: mime,
           grade: student.grade,
           term: student.term,
-          subject: 'chinese',
+          subject,
         },
         app.log,
       );
-      app.log.info({ cacheHit, imageSha256: imageSha256.slice(0, 12) }, 'grade-homework');
+      app.log.info({ cacheHit, subject, imageSha256: imageSha256.slice(0, 12) }, 'grade-homework');
+
+      let items = result.items;
+      if (subject === 'math') {
+        const reconciled = reconcileMathItems(items);
+        items = reconciled.items;
+        for (const o of reconciled.overrides) {
+          app.log.info(o, 'AI understands, program verifies: program verdict overrides LLM');
+        }
+      }
 
       const reviewId = nanoid(12);
       const insert = app.db.transaction(() => {
@@ -143,9 +155,9 @@ export async function registerHomeworkReviewRoutes(app: FastifyInstance): Promis
           .prepare(
             `INSERT INTO homework_reviews
              (id, student_id, subject, grade, term, status, image_sha256)
-             VALUES (?, ?, 'chinese', ?, ?, 'draft', ?)`,
+             VALUES (?, ?, ?, ?, ?, 'draft', ?)`,
           )
-          .run(reviewId, studentId, student.grade, student.term, imageSha256);
+          .run(reviewId, studentId, subject, student.grade, student.term, imageSha256);
 
         const insItem = app.db.prepare(
           `INSERT INTO homework_review_items
@@ -154,9 +166,11 @@ export async function registerHomeworkReviewRoutes(app: FastifyInstance): Promis
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         );
 
-        result.items.forEach((item, idx) => {
+        items.forEach((item, idx) => {
           const charId =
-            resolveCharId(app.db, item.relatedChar, student.grade, student.term) ?? null;
+            subject === 'chinese'
+              ? resolveCharId(app.db, item.relatedChar, student.grade, student.term)
+              : null;
           insItem.run(
             nanoid(12),
             reviewId,
@@ -263,7 +277,7 @@ export async function registerHomeworkReviewRoutes(app: FastifyInstance): Promis
       `INSERT INTO wrong_records
        (id, student_id, source, subject, question_type, title, prompt, given_answer, expected_answer,
         char_id, homework_item_id, next_review_at)
-       VALUES (?, ?, 'homework', 'chinese', ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, 'homework', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
 
     const tx = app.db.transaction(() => {
@@ -271,6 +285,7 @@ export async function registerHomeworkReviewRoutes(app: FastifyInstance): Promis
         insertWrong.run(
           nanoid(12),
           review.student_id,
+          review.subject,
           item.question_type,
           questionTitle(item.question_type, item.prompt),
           item.prompt,

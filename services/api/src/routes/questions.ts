@@ -8,7 +8,7 @@ import { fieldValue } from '../http/multipart-fields.js';
 import { saveImage } from '../images/store.js';
 import { formatLlmClientError } from '../llm/errors.js';
 import { extractQuestionsCached } from '../llm/index.js';
-import { questionTitle, resolveCharId } from '../questions/metadata.js';
+import { parseSubject, questionTitle, resolveCharId } from '../questions/metadata.js';
 
 interface StudentRow {
   id: string;
@@ -42,6 +42,8 @@ export async function registerQuestionRoutes(app: FastifyInstance): Promise<void
 
     const studentId = fieldValue(data.fields, 'studentId');
     if (!studentId) return reply.badRequest('missing studentId');
+    const subject = parseSubject(fieldValue(data.fields, 'subject'));
+    if (!subject) return reply.badRequest('invalid subject');
     const student = getStudent(app, studentId);
     if (!student) return reply.notFound('student not found');
 
@@ -56,7 +58,7 @@ export async function registerQuestionRoutes(app: FastifyInstance): Promise<void
           mimeType: resolved.mime,
           grade: student.grade,
           term: student.term,
-          subject: 'chinese',
+          subject,
         },
         app.log,
       );
@@ -88,6 +90,8 @@ export async function registerQuestionRoutes(app: FastifyInstance): Promise<void
 
     const studentId = fieldValue(data.fields, 'studentId');
     if (!studentId) return reply.badRequest('missing studentId');
+    const subject = parseSubject(fieldValue(data.fields, 'subject'));
+    if (!subject) return reply.badRequest('invalid subject');
     const student = getStudent(app, studentId);
     if (!student) return reply.notFound('student not found');
 
@@ -110,7 +114,7 @@ export async function registerQuestionRoutes(app: FastifyInstance): Promise<void
       `INSERT INTO wrong_records
        (id, student_id, source, subject, question_type, title, prompt, given_answer, expected_answer,
         char_id, image_id, next_review_at)
-       VALUES (?, ?, 'manual', 'chinese', ?, ?, ?, '', ?, ?, ?, ?)`,
+       VALUES (?, ?, 'manual', ?, ?, ?, ?, '', ?, ?, ?, ?)`,
     );
 
     const ids: string[] = [];
@@ -118,10 +122,14 @@ export async function registerQuestionRoutes(app: FastifyInstance): Promise<void
       for (const q of questions) {
         const id = nanoid(12);
         ids.push(id);
-        const charId = resolveCharId(app.db, q.relatedChar, student.grade, student.term);
+        const charId =
+          subject === 'chinese'
+            ? resolveCharId(app.db, q.relatedChar, student.grade, student.term)
+            : null;
         insert.run(
           id,
           student.id,
+          subject,
           q.questionType,
           questionTitle(q.questionType, q.prompt),
           q.prompt,
@@ -144,15 +152,21 @@ export async function registerQuestionRoutes(app: FastifyInstance): Promise<void
   });
 
   // Question bank: manually captured questions only.
-  app.get('/', async (req) => {
-    const { studentId } = req.query as { studentId?: string };
+  app.get('/', async (req, reply) => {
+    const { studentId, subject: rawSubject } = req.query as {
+      studentId?: string;
+      subject?: string;
+    };
     if (!studentId) return [];
+    // Unlike uploads, an absent subject means "all" for reads.
+    const subject = rawSubject === undefined ? undefined : parseSubject(rawSubject);
+    if (subject === null) return reply.badRequest('invalid subject');
     const rows = app.db
       .prepare(
         `SELECT * FROM wrong_records WHERE student_id = ? AND source = 'manual'
-         ORDER BY last_missed_at DESC`,
+         ${subject ? 'AND subject = ?' : ''} ORDER BY last_missed_at DESC`,
       )
-      .all(studentId) as WrongRow[];
+      .all(...(subject ? [studentId, subject] : [studentId])) as WrongRow[];
     return rows.map(toWrongRecord);
   });
 }

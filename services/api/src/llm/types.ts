@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import type { Bbox, Char, Exercise, HomeworkQuestionType, Term, WrongRecord } from '@syq/shared';
+import type {
+  Bbox,
+  Char,
+  Exercise,
+  HomeworkQuestionType,
+  Subject,
+  Term,
+  WrongRecord,
+} from '@syq/shared';
 
 export const ExtractedCharSchema = z.object({
   char: z.string().min(1).max(4),
@@ -57,7 +65,7 @@ export interface ExtractQuestionsInput {
   mimeType: string;
   grade: number;
   term: Term;
-  subject: 'chinese';
+  subject: Subject;
 }
 
 export interface GradeHomeworkInput {
@@ -65,7 +73,7 @@ export interface GradeHomeworkInput {
   mimeType: string;
   grade: number;
   term: Term;
-  subject: 'chinese';
+  subject: Subject;
 }
 
 export interface ExtractFromImageInput {

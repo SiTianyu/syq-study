@@ -1,3 +1,4 @@
+import type { Subject } from '@syq/shared';
 import type { DB } from '../db/connection.js';
 
 const QUESTION_TYPE_LABEL: Record<string, string> = {
@@ -7,8 +8,20 @@ const QUESTION_TYPE_LABEL: Record<string, string> = {
   dictation: '听写',
   'pinyin-to-char': '拼音写字',
   reading: '阅读',
+  'oral-calc': '口算',
+  compare: '比大小',
+  'picture-equation': '看图列式',
+  'word-problem': '解决问题',
   other: '其他',
 };
+
+const SUBJECTS: readonly Subject[] = ['chinese', 'math'];
+
+/** Parse a user-supplied subject; undefined/empty defaults to chinese, junk → null. */
+export function parseSubject(raw: string | undefined): Subject | null {
+  if (raw === undefined || raw === '') return 'chinese';
+  return SUBJECTS.find((s) => s === raw) ?? null;
+}
 
 /** Look up a char_id for a single glyph in the given grade/term, or null. */
 export function resolveCharId(

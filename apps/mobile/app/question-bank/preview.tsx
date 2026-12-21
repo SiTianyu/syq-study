@@ -25,7 +25,7 @@ function localUriFor(img: PickedImage): string {
 export default function QuestionPreview() {
   const router = useRouter();
   const { student } = useStudentStore();
-  const { image, questions: initial, clear } = useQuestionCaptureStore();
+  const { image, questions: initial, subject, clear } = useQuestionCaptureStore();
   const [questions, setQuestions] = useState<ExtractedQuestion[]>(initial);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +61,7 @@ export default function QuestionPreview() {
     setLoading(true);
     setError(null);
     try {
-      await api.createQuestions(image, { studentId: student.id, questions });
+      await api.createQuestions(image, { studentId: student.id, subject, questions });
       clear();
       router.replace('/question-bank' as Href);
     } catch (err) {
@@ -116,15 +116,19 @@ export default function QuestionPreview() {
             placeholderTextColor="#9ca3af"
           />
 
-          <Text style={styles.fieldLabel}>关联字（可选，单字）</Text>
-          <TextInput
-            style={styles.input}
-            value={q.relatedChar ?? ''}
-            onChangeText={(t) => patch(idx, { relatedChar: t })}
-            maxLength={1}
-            placeholder="如 春"
-            placeholderTextColor="#9ca3af"
-          />
+          {subject === 'chinese' ? (
+            <>
+            <Text style={styles.fieldLabel}>关联字（可选，单字）</Text>
+            <TextInput
+              style={styles.input}
+              value={q.relatedChar ?? ''}
+              onChangeText={(t) => patch(idx, { relatedChar: t })}
+              maxLength={1}
+              placeholder="如 春"
+              placeholderTextColor="#9ca3af"
+            />
+            </>
+          ) : null}
         </View>
       ))}
 

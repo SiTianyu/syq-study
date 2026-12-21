@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
-import type { WrongRecord } from '@syq/shared';
+import type { Subject, WrongRecord } from '@syq/shared';
+import { SubjectToggle } from '../components/SubjectToggle';
 import { api } from '../lib/api';
 import { useStudentStore } from '../store/student';
 
@@ -13,25 +14,28 @@ const SOURCE_LABEL: Record<string, string> = {
 export default function WrongBook() {
   const student = useStudentStore((s) => s.student);
   const [items, setItems] = useState<WrongRecord[]>([]);
+  const [subject, setSubject] = useState<Subject>('chinese');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     void (async () => {
       if (!student) return;
+      setLoading(true);
       try {
-        const data = await api.wrongRecords(student.id, { source: 'practice,homework' });
+        const data = await api.wrongRecords(student.id, { source: 'practice,homework', subject });
         setItems(data);
       } finally {
         setLoading(false);
       }
     })();
-  }, [student]);
+  }, [student, subject]);
 
   if (!student) return null;
 
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ title: '错题本' }} />
+      <SubjectToggle value={subject} onChange={setSubject} />
       {loading ? (
         <ActivityIndicator />
       ) : items.length === 0 ? (
@@ -64,7 +68,7 @@ export default function WrongBook() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, backgroundColor: '#fff' },
+  container: { flex: 1, padding: 24, backgroundColor: '#fff', gap: 12 },
   empty: { fontSize: 18, color: '#666', textAlign: 'center', marginTop: 40 },
   row: {
     paddingVertical: 12,

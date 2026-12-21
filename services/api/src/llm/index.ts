@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { Exercise } from '@syq/shared';
+import type { Exercise, Subject } from '@syq/shared';
 import { config } from '../config.js';
 import { extractQuestionsCache, gradeHomeworkCache, imageExtractCache } from './cache.js';
 import { DoubaoProvider } from './providers/doubao.js';
@@ -54,14 +54,24 @@ export function imageCacheKey(image: Buffer, grade: number, term: string): strin
   return `extract:${hash}:${grade}:${term}`;
 }
 
-export function gradeCacheKey(image: Buffer, grade: number, term: string): string {
+export function gradeCacheKey(
+  image: Buffer,
+  grade: number,
+  term: string,
+  subject: Subject,
+): string {
   const hash = createHash('sha256').update(image).digest('hex');
-  return `grade:${hash}:${grade}:${term}`;
+  return `grade:${hash}:${grade}:${term}:${subject}`;
 }
 
-export function questionsCacheKey(image: Buffer, grade: number, term: string): string {
+export function questionsCacheKey(
+  image: Buffer,
+  grade: number,
+  term: string,
+  subject: Subject,
+): string {
   const hash = createHash('sha256').update(image).digest('hex');
-  return `questions:${hash}:${grade}:${term}`;
+  return `questions:${hash}:${grade}:${term}:${subject}`;
 }
 
 export async function extractFromImageCached(
@@ -84,7 +94,7 @@ export async function gradeHomeworkCached(
   input: GradeHomeworkInput,
   log?: { info: (obj: object, msg: string) => void },
 ): Promise<{ result: GradedHomework; cacheHit: boolean }> {
-  const key = gradeCacheKey(input.image, input.grade, input.term);
+  const key = gradeCacheKey(input.image, input.grade, input.term, input.subject);
   const cached = gradeHomeworkCache.get(key) as GradedHomework | undefined;
   if (cached) {
     log?.info({ key }, 'llm grade cache hit');
@@ -100,7 +110,7 @@ export async function extractQuestionsCached(
   input: ExtractQuestionsInput,
   log?: { info: (obj: object, msg: string) => void },
 ): Promise<{ result: ExtractedQuestions; cacheHit: boolean }> {
-  const key = questionsCacheKey(input.image, input.grade, input.term);
+  const key = questionsCacheKey(input.image, input.grade, input.term, input.subject);
   const cached = extractQuestionsCache.get(key) as ExtractedQuestions | undefined;
   if (cached) {
     log?.info({ key }, 'llm questions cache hit');
