@@ -14,6 +14,7 @@
     "seed": "node --env-file-if-exists=.env --import tsx src/db/seed.ts",
     "seed:knowledge-points": "node --env-file-if-exists=.env --import tsx src/learning/knowledge-points.ts",
     "seed:build-grade2": "node --env-file-if-exists=.env --import tsx src/seed/build-grade2.ts",
+    "eval:diagnosis": "node --env-file-if-exists=.env --import tsx src/eval/run-diagnosis.ts",
     "probe:tools": "node --env-file-if-exists=.env --import tsx src/agent/probe-tools.ts",
     "reset": "node --env-file-if-exists=.env --import tsx src/db/reset.ts"
   },
