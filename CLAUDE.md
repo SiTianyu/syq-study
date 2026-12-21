@@ -65,7 +65,7 @@ Data model has three levels — **字 (char) → 词 (word) → 句 (sentence)**
 - **No separate OCR provider.** Image → 字词 goes through the multimodal LLM (Doubao `doubao-seed-2-0-pro`) server-side; one adapter covers phase 2 (extract) and phase 3 (generate-similar). API key via `ARK_API_KEY` on NAS — never in the app.
 - **Provider abstraction is load-bearing.** All LLM calls go through `LlmProvider` in `services/api/src/llm/index.ts`; new providers (Qwen-VL / Claude / DeepSeek) are new files in `providers/`, swapped via `LLM_PROVIDER` env. Don't bypass the interface.
 - **Word-level pinyin** is currently a `''` stub in both `seed.ts` and `import/upsert.ts` — proper derivation (LLM extension or pinyin lib) is a deferred follow-up. **Don't write `charPinyin` into the word's `pinyin` column** — it's misleading data.
-- **No migrations, by design.** `schema.sql` is `CREATE TABLE IF NOT EXISTS` only. Changing a column or a CHECK constraint means a destructive `pnpm --filter @syq/api reset --seed` — fine for a home project, but say so before running it, and remember the live db is on the NAS volume.
+- **No migrations, by design.** `schema.sql` is `CREATE TABLE IF NOT EXISTS` only. Adding tables needs no reset (`applySchema` creates them and upserts the knowledge-point seed on every start); changing a column or a CHECK constraint means a destructive `pnpm --filter @syq/api reset --seed` — fine for a home project, but say so before running it, and remember the live db is on the NAS volume.
 - **Strict TS extras are on** (`tsconfig.base.json`): `exactOptionalPropertyTypes` + `noUncheckedIndexedAccess`. Hence the conditional-spread idiom for optional props (`...(q.bbox !== undefined ? { bbox: q.bbox } : {})` in `routes/questions.ts`) and `!`/guards on indexed access. Don't "simplify" these away.
 - **Upload + row-mapping plumbing is centralized** — reuse, don't re-implement per route: MIME resolution in `http/image-mime.ts` (`resolveImageMime` / `imageMimeErrorMessage` — handles HEIC and filename fallback), multipart text fields in `http/multipart-fields.ts` (`fieldValue`), row→DTO in `db/wrong-records.ts` (`toWrongRecord` + `WrongRow`), question titles / char lookup in `questions/metadata.ts` (`questionTitle`, `resolveCharId`). Phase 3.5 lifted the last two out of `routes/homework-reviews.ts`; keep them shared.
 - **Image persistence is deliberately asymmetric.** Homework photos are *not* stored (only a sha256, used as the LLM cache key); question-bank photos *are*. A decision, not an oversight — don't unify them.
@@ -78,7 +78,6 @@ Data model has three levels — **字 (char) → 词 (word) → 句 (sentence)**
 - **AI understands, program verifies** for math: answers and variant questions are re-checked by the arithmetic verifier, not trusted from the model.
 - **`ARK_TOOLS_MODE` / `QWEN_TOOLS_MODE`** (`native` default, `json` = emulated tool calls) if a provider's function calling misbehaves.
 - **Eval script is not in vitest**: `src/eval/run-diagnosis.ts` calls real models; only `diagnosis-cases.test.ts` (case validation) runs in the suite. Don't run it casually — it costs money.
-- **Schema is additive for phases A–D** (new tables only; no reset needed). `applySchema` upserts the knowledge-point seed on every start.
 
 ## Workflow (overrides global CLAUDE.md)
 
