@@ -1,5 +1,5 @@
 import { nanoid } from 'nanoid';
-import type { WrongRecord } from '@syq/shared';
+import type { Subject, WrongRecord } from '@syq/shared';
 import type { DB } from './connection.js';
 
 export interface WrongRow {
@@ -46,12 +46,20 @@ export function toWrongRecord(r: WrongRow): WrongRecord {
   };
 }
 
-const REVIEW_INTERVALS_MS = [
+export const REVIEW_INTERVALS_MS = [
   10 * 60 * 1000,
   24 * 60 * 60 * 1000,
   3 * 24 * 60 * 60 * 1000,
   7 * 24 * 60 * 60 * 1000,
 ];
+
+/** A wrong record the diagnosis/LLM pipeline can handle; English rows have no knowledge points. */
+export type DiagnosableWrongRecord = WrongRecord & { subject: Subject };
+
+export function toDiagnosableRecord(r: WrongRow): DiagnosableWrongRecord | null {
+  const rec = toWrongRecord(r);
+  return rec.subject === 'english' ? null : { ...rec, subject: rec.subject };
+}
 
 const EXERCISE_TYPE_LABEL: Record<string, string> = {
   'pinyin-to-char': '拼音识字',

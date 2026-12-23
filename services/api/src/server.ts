@@ -22,6 +22,7 @@ import { registerImportRoutes } from './routes/import.js';
 import { registerLlmRoutes } from './routes/llm.js';
 import { registerProfileRoutes } from './routes/profile.js';
 import { registerQuestionRoutes } from './routes/questions.js';
+import { registerEnglishRoutes } from './routes/english.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -69,6 +70,7 @@ export async function buildServer(options: BuildOptions = {}): Promise<FastifyIn
   await app.register(registerWrongRecordRoutes, { prefix: '/api/wrong-records' });
   await app.register(registerHomeworkReviewRoutes, { prefix: '/api/homework-reviews' });
   await app.register(registerQuestionRoutes, { prefix: '/api/questions' });
+  await app.register(registerEnglishRoutes, { prefix: '/api/english' });
   await app.register(registerImageRoutes, { prefix: '/api/images' });
   await app.register(registerImportRoutes, { prefix: '/api/import' });
   await app.register(registerLlmRoutes, { prefix: '/api/llm' });

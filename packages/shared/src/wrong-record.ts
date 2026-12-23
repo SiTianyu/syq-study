@@ -4,11 +4,14 @@ export type WrongRecordSource = 'practice' | 'homework' | 'manual';
 
 export type Subject = 'chinese' | 'math';
 
+/** English has no knowledge points or assessments, so it is not a `Subject`. */
+export type WrongRecordSubject = Subject | 'english';
+
 export interface WrongRecord {
   id: string;
   studentId: string;
   source: WrongRecordSource;
-  subject: Subject;
+  subject: WrongRecordSubject;
   questionType: string;
   title: string;
   prompt: string;

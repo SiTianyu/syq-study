@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { type Href, Stack, useRouter } from 'expo-router';
-import type { Subject, WrongRecord } from '@syq/shared';
+import type { WrongRecord, WrongRecordSubject } from '@syq/shared';
 import { SubjectToggle } from '../components/SubjectToggle';
 import { api } from '../lib/api';
 import { useDiagnosisStore } from '../store/diagnosis';
 import { useStudentStore } from '../store/student';
+
+const SUBJECTS: WrongRecordSubject[] = ['chinese', 'math', 'english'];
 
 const SOURCE_LABEL: Record<string, string> = {
   practice: '练习',
@@ -17,7 +19,7 @@ export default function WrongBook() {
   const startDiagnosis = useDiagnosisStore((s) => s.start);
   const student = useStudentStore((s) => s.student);
   const [items, setItems] = useState<WrongRecord[]>([]);
-  const [subject, setSubject] = useState<Subject>('chinese');
+  const [subject, setSubject] = useState<WrongRecordSubject>('chinese');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -38,7 +40,7 @@ export default function WrongBook() {
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ title: '错题本' }} />
-      <SubjectToggle value={subject} onChange={setSubject} />
+      <SubjectToggle value={subject} onChange={setSubject} subjects={SUBJECTS} />
       {loading ? (
         <ActivityIndicator />
       ) : items.length === 0 ? (
@@ -62,14 +64,16 @@ export default function WrongBook() {
                 你的答案：{item.givenAnswer || '—'} · 参考：{item.expectedAnswer || '—'}
               </Text>
               <Text style={styles.miss}>错 {item.missCount} 次</Text>
-              <Pressable
-                style={styles.diagnose}
-                onPress={() =>
-                  void startDiagnosis(item.id).then((sid) => router.push(`/diagnosis/${sid}` as Href))
-                }
-              >
-                <Text style={styles.diagnoseText}>诊断</Text>
-              </Pressable>
+              {item.subject !== 'english' ? (
+                <Pressable
+                  style={styles.diagnose}
+                  onPress={() =>
+                    void startDiagnosis(item.id).then((sid) => router.push(`/diagnosis/${sid}` as Href))
+                  }
+                >
+                  <Text style={styles.diagnoseText}>诊断</Text>
+                </Pressable>
+              ) : null}
             </View>
           )}
         />

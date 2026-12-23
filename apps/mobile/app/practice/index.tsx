@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Link, Stack } from 'expo-router';
+import { type Href, Link, Stack } from 'expo-router';
 
 export default function PracticeSubject() {
   return (
@@ -9,6 +9,12 @@ export default function PracticeSubject() {
         <Pressable style={styles.card}>
           <Text style={styles.title}>语文</Text>
           <Text style={styles.sub}>拼音 · 组词 · 填空 · 同音字</Text>
+        </Pressable>
+      </Link>
+      <Link href={'/english' as Href} asChild>
+        <Pressable style={styles.card}>
+          <Text style={styles.title}>英语</Text>
+          <Text style={styles.sub}>单词消消乐 · 单词库</Text>
         </Pressable>
       </Link>
       <View style={[styles.card, styles.disabled]} accessibilityState={{ disabled: true }}>

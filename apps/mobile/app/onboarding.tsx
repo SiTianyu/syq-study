@@ -1,7 +1,9 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Link, Stack, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Link, Redirect, Stack, useRouter } from 'expo-router';
+import type { Student } from '@syq/shared';
 import { api } from '../lib/api';
+import { gradeLabel } from '../lib/grade-label';
 import { useStudentStore } from '../store/student';
 
 const GRADES = [1, 2, 3, 4, 5, 6];
@@ -13,6 +15,18 @@ const TERMS: Array<{ value: 'first' | 'second'; label: string }> = [
 export default function Onboarding() {
   const router = useRouter();
   const setStudent = useStudentStore((s) => s.set);
+  const current = useStudentStore((s) => s.student);
+  const [existing, setExisting] = useState<Student[]>([]);
+
+  useEffect(() => {
+    // List failure falls back to the plain create form.
+    api.listStudents().then(setExisting, () => undefined);
+  }, []);
+
+  const pick = async (s: Student): Promise<void> => {
+    await setStudent(s);
+    router.replace('/');
+  };
 
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
@@ -46,10 +60,25 @@ export default function Onboarding() {
     }
   };
 
+  if (current) return <Redirect href="/" />;
+
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.container}>
       <Stack.Screen options={{ title: '欢迎', headerBackVisible: false }} />
-      <Text style={styles.title}>先告诉我一点你的信息</Text>
+      {existing.length > 0 ? (
+        <View style={styles.field}>
+          <Text style={styles.title}>选择已有的孩子</Text>
+          {existing.map((s) => (
+            <Pressable key={s.id} style={styles.studentCard} onPress={() => void pick(s)}>
+              <Text style={styles.studentName}>{s.name}</Text>
+              <Text style={styles.studentSub}>
+                {gradeLabel(s.grade, s.term)} · {s.age} 岁
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      <Text style={styles.title}>{existing.length > 0 ? '新建' : '先告诉我一点你的信息'}</Text>
 
       <View style={styles.field}>
         <Text style={styles.label}>姓名</Text>
@@ -122,14 +151,17 @@ export default function Onboarding() {
           <Text style={styles.settingsLinkText}>连不上后端？去「设置」改地址</Text>
         </Pressable>
       </Link>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, gap: 20, backgroundColor: '#fff' },
+  container: { flexGrow: 1, padding: 24, gap: 20, backgroundColor: '#fff' },
   title: { fontSize: 24, fontWeight: '700', marginBottom: 8 },
   field: { gap: 8 },
+  studentCard: { padding: 18, borderRadius: 12, backgroundColor: '#fde68a' },
+  studentName: { fontSize: 20, fontWeight: '700' },
+  studentSub: { fontSize: 14, color: '#555', marginTop: 2 },
   label: { fontSize: 16, color: '#444' },
   input: {
     fontSize: 20,

@@ -25,7 +25,9 @@ interface SeedFile {
 }
 
 export function seedDatabase(db: DB): { chars: number; words: number } {
-  const files = readdirSync(SEED_DIR).filter((f) => f.endsWith('.json') && f !== 'knowledge-points.json');
+  // These two have their own loaders and a different shape (no `units`).
+  const NON_TEXTBOOK = new Set(['knowledge-points.json', 'english-words.json']);
+  const files = readdirSync(SEED_DIR).filter((f) => f.endsWith('.json') && !NON_TEXTBOOK.has(f));
 
   let charCount = 0;
   let wordCount = 0;

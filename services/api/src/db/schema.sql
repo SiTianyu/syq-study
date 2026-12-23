@@ -235,3 +235,10 @@ CREATE TABLE IF NOT EXISTS variant_exercises (
   answered_at     TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_variant_exercises_session ON variant_exercises (session_id);
+
+CREATE TABLE IF NOT EXISTS english_words (
+  id         TEXT PRIMARY KEY,
+  word       TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  meaning    TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

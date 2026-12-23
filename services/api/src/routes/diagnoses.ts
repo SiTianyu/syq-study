@@ -29,7 +29,7 @@ import { ERROR_TYPES } from '../agent/tools/record-diagnosis.js';
 import type { AgentProvider } from '../agent/types.js';
 import { appendAssessment } from '../db/assessments.js';
 import type { DB } from '../db/connection.js';
-import { toWrongRecord, type WrongRow } from '../db/wrong-records.js';
+import { toDiagnosableRecord, type WrongRow } from '../db/wrong-records.js';
 import { getProvider } from '../llm/index.js';
 import { mapToKnowledgePoint } from '../questions/knowledge-point-mapping.js';
 
@@ -209,6 +209,7 @@ export async function registerDiagnosisRoutes(
       | WrongRow
       | undefined;
     if (!wrong) return reply.notFound('wrong record not found');
+    if (toDiagnosableRecord(wrong) === null) return reply.badRequest('该学科暂不支持诊断');
 
     const inFlight = db
       .prepare(
@@ -318,9 +319,10 @@ export async function registerDiagnosisRoutes(
       return reply.badRequest('nothing to correct');
     }
 
-    const wrong = toWrongRecord(
+    const wrong = toDiagnosableRecord(
       db.prepare('SELECT * FROM wrong_records WHERE id = ?').get(session.wrong_record_id) as WrongRow,
     );
+    if (!wrong) return reply.badRequest('该学科暂不支持诊断');
     const student = db.prepare('SELECT grade, term FROM students WHERE id = ?').get(session.student_id) as {
       grade: number;
       term: 'first' | 'second';
@@ -374,9 +376,10 @@ export async function registerDiagnosisRoutes(
     if (!variant) return reply.notFound('variant not found');
     if (variant.outcome) return reply.conflict('这道变式题已经记录过了');
 
-    const wrong = toWrongRecord(
+    const wrong = toDiagnosableRecord(
       db.prepare('SELECT * FROM wrong_records WHERE id = ?').get(session.wrong_record_id) as WrongRow,
     );
+    if (!wrong) return reply.badRequest('该学科暂不支持诊断');
     const student = db.prepare('SELECT grade, term FROM students WHERE id = ?').get(session.student_id) as {
       grade: number;
       term: 'first' | 'second';

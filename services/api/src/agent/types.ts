@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { WrongRecord } from '@syq/shared';
+import type { DiagnosableWrongRecord } from '../db/wrong-records.js';
 import type { DB } from '../db/connection.js';
 import type { LlmProvider } from '../llm/index.js';
 
@@ -17,7 +17,7 @@ export interface ToolContext {
   session: { id: string; studentId: string; wrongRecordId: string };
   /** Deliberately no name: the model never sees who the child is. */
   student: { grade: number; term: 'first' | 'second' };
-  wrongRecord: WrongRecord;
+  wrongRecord: DiagnosableWrongRecord;
   log?: Logger | undefined;
 }
 

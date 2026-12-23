@@ -9,6 +9,10 @@ RUN apk add --no-cache python3 make g++ && \
     pnpm config set fetch-retry-maxtimeout 120000
 WORKDIR /repo
 
+# node-gyp 默认会从 unofficial-builds.nodejs.org 下载 node 头文件(musl 构建),国内必超时;
+# 镜像自带头文件在 /usr/local/include/node,直接指过去。
+ENV npm_config_nodedir=/usr/local
+
 # Copy workspace manifests for caching
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY packages/shared/package.json packages/shared/

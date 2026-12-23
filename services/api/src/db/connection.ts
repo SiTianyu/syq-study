@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config } from '../config.js';
 import { seedKnowledgePoints } from '../learning/knowledge-points.js';
+import { seedEnglishWords } from './english-words.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -34,4 +35,5 @@ export function applySchema(db: DB): void {
   // Reference data that assessment rows point at; loading it here means an
   // existing db gets it on startup without a reset or a manual seed step.
   seedKnowledgePoints(db);
+  seedEnglishWords(db);
 }

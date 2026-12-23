@@ -1,9 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { toWrongRecord, type WrongRow } from '../db/wrong-records.js';
-import { parseSubject } from '../questions/metadata.js';
 
 const ALLOWED_SOURCES = ['practice', 'homework', 'manual'] as const;
+
+// Wider than parseSubject (which stays strict for the LLM routes): English rows are readable but not diagnosable.
+const ALLOWED_SUBJECTS = ['chinese', 'math', 'english'] as const;
 
 const Query = z.object({
   studentId: z.string(),
@@ -26,8 +28,10 @@ function parseSources(raw: string | undefined): string[] {
 export async function registerWrongRecordRoutes(app: FastifyInstance): Promise<void> {
   app.get('/', async (req, reply) => {
     const q = Query.parse(req.query);
-    const subject = q.subject === undefined ? undefined : parseSubject(q.subject);
-    if (subject === null) return reply.badRequest('invalid subject');
+    const subject = q.subject;
+    if (subject !== undefined && !(ALLOWED_SUBJECTS as readonly string[]).includes(subject)) {
+      return reply.badRequest('invalid subject');
+    }
     const sources = parseSources(q.source);
 
     const where: string[] = ['student_id = ?'];

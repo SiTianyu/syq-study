@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { WrongRecord } from '@syq/shared';
 import { appendAssessment } from '../../db/assessments.js';
 import { openInMemory, type DB } from '../../db/connection.js';
-import { toWrongRecord, type WrongRow } from '../../db/wrong-records.js';
+import { toDiagnosableRecord, type WrongRow } from '../../db/wrong-records.js';
 import { newSession, ScriptedProvider, seedWrongRecord } from '../scripted-provider.js';
 import type { ToolContext, ToolOutcome } from '../types.js';
 import { checkAnswer } from './check-answer.js';
@@ -15,9 +14,9 @@ function ctxFor(
 ): ToolContext & { sessionId: string } {
   const { studentId, wrongRecordId } = seedWrongRecord(db, seed);
   const sessionId = newSession(db, studentId, wrongRecordId);
-  const wrongRecord: WrongRecord = toWrongRecord(
+  const wrongRecord = toDiagnosableRecord(
     db.prepare('SELECT * FROM wrong_records WHERE id = ?').get(wrongRecordId) as WrongRow,
-  );
+  )!;
   return {
     db,
     provider,

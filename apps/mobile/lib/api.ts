@@ -18,9 +18,12 @@ import type {
   ProbeOutcome,
   StudentProfile,
   Subject,
+  EnglishMatchResult,
+  EnglishWord,
   ErrorType,
   VariantOutcome,
   WrongRecord,
+  WrongRecordSubject,
 } from '@syq/shared';
 import type { PickedImage } from '../components/ImagePicker';
 import { getApiUrl } from './storage';
@@ -59,6 +62,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const body = await res.text().catch(() => '');
     throw new ApiError(res.status, `${res.status}: ${body || res.statusText}`);
   }
+  if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
 
@@ -67,6 +71,8 @@ export const api = {
 
   createStudent: (input: StudentInput): Promise<Student> =>
     request('/api/students', { method: 'POST', body: JSON.stringify(input) }),
+
+  listStudents: (): Promise<Student[]> => request('/api/students'),
 
   getStudent: (id: string): Promise<Student> => request(`/api/students/${id}`),
 
@@ -83,13 +89,24 @@ export const api = {
 
   wrongRecords: (
     studentId: string,
-    opts: { source?: string; subject?: Subject } = {},
+    opts: { source?: string; subject?: WrongRecordSubject } = {},
   ): Promise<WrongRecord[]> => {
     const q = new URLSearchParams({ studentId });
     if (opts.source) q.set('source', opts.source);
     if (opts.subject) q.set('subject', opts.subject);
     return request(`/api/wrong-records?${q.toString()}`);
   },
+
+  englishWords: (studentId: string, mode: 'all' | 'review', limit = 8): Promise<EnglishWord[]> =>
+    request(`/api/english/words?studentId=${encodeURIComponent(studentId)}&mode=${mode}&limit=${limit}`),
+
+  englishWordLibrary: (): Promise<EnglishWord[]> => request('/api/english/words/all'),
+
+  addEnglishWord: (input: { word: string; meaning: string }): Promise<EnglishWord> =>
+    request('/api/english/words', { method: 'POST', body: JSON.stringify(input) }),
+
+  submitEnglishResults: (studentId: string, results: EnglishMatchResult[]): Promise<void> =>
+    request('/api/english/results', { method: 'POST', body: JSON.stringify({ studentId, results }) }),
 
   studentProfile: (studentId: string, subject: Subject): Promise<StudentProfile> =>
     request(`/api/students/${encodeURIComponent(studentId)}/profile?subject=${subject}`),

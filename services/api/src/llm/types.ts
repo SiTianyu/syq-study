@@ -5,8 +5,8 @@ import type {
   KnowledgePoint,
   Subject,
   Term,
-  WrongRecord,
 } from '@syq/shared';
+import type { DiagnosableWrongRecord } from '../db/wrong-records.js';
 
 export const ExtractedCharSchema = z.object({
   char: z.string().min(1).max(4),
@@ -136,7 +136,7 @@ export type SimilarQuestion = z.infer<typeof SimilarQuestionSchema>;
 
 /** Variant exercises for one wrong record, aimed at one knowledge point. */
 export interface GenerateSimilarInput {
-  wrongRecord: WrongRecord;
+  wrongRecord: DiagnosableWrongRecord;
   knowledgePoint: KnowledgePoint;
   count: number;
   grade: number;

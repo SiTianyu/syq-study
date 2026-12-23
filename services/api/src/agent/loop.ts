@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
-import type { WrongRecord } from '@syq/shared';
 import type { DB } from '../db/connection.js';
-import { toWrongRecord, type WrongRow } from '../db/wrong-records.js';
+import { toDiagnosableRecord, type DiagnosableWrongRecord, type WrongRow } from '../db/wrong-records.js';
 import { loadImage } from '../images/store.js';
 import { formatLlmClientError } from '../llm/errors.js';
 import type { ChatMessage, ContentPart } from '../llm/providers/openai-compat.js';
@@ -44,7 +43,7 @@ function fail(db: DB, sessionId: string, message: string): void {
   ).run(message, sessionId);
 }
 
-function imagePart(db: DB, record: WrongRecord): ContentPart | null {
+function imagePart(db: DB, record: DiagnosableWrongRecord): ContentPart | null {
   if (!record.imageId) return null;
   const img = loadImage(db, record.imageId);
   if (!img) return null;
@@ -52,7 +51,7 @@ function imagePart(db: DB, record: WrongRecord): ContentPart | null {
   return { type: 'image_url', image_url: { url: `data:${img.mime};base64,${data}` } };
 }
 
-function describeQuestion(r: WrongRecord, hasImage: boolean): string {
+function describeQuestion(r: DiagnosableWrongRecord, hasImage: boolean): string {
   const photo = hasImage ? '（题目照片附在下方，题干文字可能是 OCR 预填，以照片为准）' : '';
   return `请诊断这道错题${photo}：${r.prompt || '（无文字题干）'}\n先调用 get_learning_context。`;
 }
@@ -65,7 +64,7 @@ function describeQuestion(r: WrongRecord, hasImage: boolean): string {
 export function rebuildMessages(
   db: DB,
   sessionId: string,
-  record: WrongRecord,
+  record: DiagnosableWrongRecord,
   student: { grade: number; term: 'first' | 'second' },
 ): ChatMessage[] {
   const photo = imagePart(db, record);
@@ -156,7 +155,11 @@ export async function runDiagnosis(deps: LoopDeps, sessionId: string): Promise<v
       fail(db, sessionId, '错题或学生记录不存在');
       return;
     }
-    const wrongRecord = toWrongRecord(wrongRow);
+    const wrongRecord = toDiagnosableRecord(wrongRow);
+    if (!wrongRecord) {
+      fail(db, sessionId, '该学科暂不支持诊断');
+      return;
+    }
     const ctx: ToolContext = {
       db,
       provider,

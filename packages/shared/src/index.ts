@@ -8,3 +8,4 @@ export * from './import.js';
 export * from './question-bank.js';
 export * from './learning.js';
 export * from './diagnosis.js';
+export * from './english.js';

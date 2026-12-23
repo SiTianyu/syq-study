@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { type Href, Link, Redirect, Stack } from 'expo-router';
 import { useStudentStore } from '../store/student';
 import { getApiUrl } from '../lib/storage';
+import { gradeLabel } from '../lib/grade-label';
 
 export default function Home() {
   const { student, loading, load } = useStudentStore();
@@ -84,10 +85,6 @@ export default function Home() {
       </Link>
     </View>
   );
-}
-
-function gradeLabel(grade: number, term: 'first' | 'second'): string {
-  return `${['一', '二', '三', '四', '五', '六'][grade - 1] ?? grade}年级${term === 'first' ? '上' : '下'}册`;
 }
 
 const styles = StyleSheet.create({

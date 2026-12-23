@@ -5,7 +5,7 @@ import { formatLlmClientError } from '../llm/errors.js';
 import { extractFromImageCached, generateSimilarCached } from '../llm/index.js';
 import { z } from 'zod';
 import { getKnowledgePoint } from '../agent/candidates.js';
-import { toWrongRecord, type WrongRow } from '../db/wrong-records.js';
+import { toDiagnosableRecord, type WrongRow } from '../db/wrong-records.js';
 import { mapToKnowledgePoint } from '../questions/knowledge-point-mapping.js';
 import { buildImportPreview } from '../import/upsert.js';
 import { normalizePinyin } from '../import/pinyin.js';
@@ -95,7 +95,8 @@ export async function registerLlmRoutes(app: FastifyInstance): Promise<void> {
       .get(wrong.student_id) as { grade: number; term: 'first' | 'second' } | undefined;
     if (!student) return reply.notFound('student not found');
 
-    const wrongRecord = toWrongRecord(wrong);
+    const wrongRecord = toDiagnosableRecord(wrong);
+    if (!wrongRecord) return reply.badRequest('该学科暂不支持举一反三');
     const kpId = mapToKnowledgePoint({
       subject: wrongRecord.subject,
       questionType: wrongRecord.questionType,

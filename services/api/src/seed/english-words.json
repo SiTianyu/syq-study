@@ -1,0 +1,10 @@
+[
+  { "id": "en-ball", "word": "ball", "meaning": "球；舞会" },
+  { "id": "en-doll", "word": "doll", "meaning": "玩偶；玩具娃娃" },
+  { "id": "en-boat", "word": "boat", "meaning": "小船；轮船" },
+  { "id": "en-car", "word": "car", "meaning": "汽车；轿车" },
+  { "id": "en-happy", "word": "happy", "meaning": "高兴的；幸福的" },
+  { "id": "en-sad", "word": "sad", "meaning": "难过的；悲哀的" },
+  { "id": "en-angry", "word": "angry", "meaning": "生气的；愤怒的" },
+  { "id": "en-hungry", "word": "hungry", "meaning": "饥饿的" }
+]

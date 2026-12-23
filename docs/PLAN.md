@@ -336,6 +336,18 @@ QWEN_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
 
 ---
 
+### 英语板块 · 单词消消乐 —— ✅ 已实现（真机 / NAS 验证待做）
+
+练习 → 英语：游戏（单词消消乐）、错词复习、单词库。由单文件 HTML 游戏移植为 RN，朗读用 `expo-speech`（本地 TTS），不再请求第三方 CDN / TTS。
+
+- **数据**：新表 `english_words`（仅新增，无需 reset）；`applySchema` 每次启动用 `INSERT OR IGNORE` 灌入 `seed/english-words.json` 的 8 个词，不覆盖家长改过的词。
+- **错词**：写入 `wrong_records`，`subject='english'`、`source='practice'`、`question_type='word-match'`、`char_id=NULL`；同一词未解决时去重，错一次 +1，之后一轮内首次就配对正确则 -1 / 归零。同一轮内先错后对不算复习。英↔中配错记在英文词上；同语言互点只计失败，不入库。
+- **类型**：`Subject` 仍是 `chinese | math`（驱动 LLM 提示词、知识点、诊断）；新增 `WrongRecordSubject = Subject | 'english'` 仅用于 `WrongRecord.subject`。诊断 / 举一反三相关路由用 `toDiagnosableRecord` 拒绝英语记录（400）。
+- **不做评估 / 掌握度**：`knowledge_points` 与 `assessment_records` 的 CHECK 只允许 `chinese|math`，放宽需要破坏性 reset，留作后续。错题本英语 tab 不显示「诊断」。
+- **接口**：`GET /api/english/words?mode=all|review`、`GET /api/english/words/all`、`POST /api/english/words`（重复 409）、`POST /api/english/results`（一轮结束时一次性提交）。
+
+---
+
 ## 关键设计决定（防止后期返工）
 
 1. **字 vs 词 vs 句**三层数据模型从 day 1 就分清；练习错题仍可关联 `char_id`，**作业检查**用更宽的 `wrong_records`（按题 + 题型，字可选）——见 [`homework-check-plan.md`](./homework-check-plan.md)
