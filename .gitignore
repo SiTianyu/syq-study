@@ -58,3 +58,6 @@ syq-api.tar
 # local-only configs (per-machine; do not commit)
 .buildkitd.toml
 .mcp.json
+# deploy
+.env.deploy
+*.tar
