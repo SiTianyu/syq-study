@@ -45,9 +45,16 @@ BUILDER="${BUILDER:-syq-builder}"
 
 CTL_DIR="$(mktemp -d)"
 WORK_DIR="$(mktemp -d)"
-trap 'ssh -O exit -o ControlPath="$CTL_DIR/ctl" "$NAS_USER@$NAS_HOST" 2>/dev/null || true; rm -rf "$CTL_DIR" "$WORK_DIR"' EXIT
-
-SSH_OPTS=(-p "$NAS_PORT" -o ControlMaster=auto -o ControlPath="$CTL_DIR/ctl" -o ControlPersist=120)
+# NAS_SSH_SOCKET: reuse an already-authenticated master (password-only NAS):
+#   ssh -p 922 -M -S /tmp/nas.sock -o ControlPersist=2h -fN root@<nas>
+# then NAS_SSH_SOCKET=/tmp/nas.sock ./scripts/deploy-nas.sh. The script never closes it.
+if [ -n "${NAS_SSH_SOCKET:-}" ]; then
+  trap 'rm -rf "$CTL_DIR" "$WORK_DIR"' EXIT
+  SSH_OPTS=(-p "$NAS_PORT" -o ControlMaster=no -o ControlPath="$NAS_SSH_SOCKET")
+else
+  trap 'ssh -O exit -o ControlPath="$CTL_DIR/ctl" "$NAS_USER@$NAS_HOST" 2>/dev/null || true; rm -rf "$CTL_DIR" "$WORK_DIR"' EXIT
+  SSH_OPTS=(-p "$NAS_PORT" -o ControlMaster=auto -o ControlPath="$CTL_DIR/ctl" -o ControlPersist=120)
+fi
 nas() { ssh "${SSH_OPTS[@]}" "$NAS_USER@$NAS_HOST" "$@"; }
 
 # ---------- preflight ----------
