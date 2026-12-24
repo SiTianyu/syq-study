@@ -25,10 +25,31 @@ export function buildTiles(words: readonly EnglishWord[]): MatchTile[] {
   );
 }
 
-export function resultMessage(score: number, pairCount: number): string {
-  if (score >= pairCount) return '完美！太棒了！';
-  if (score >= pairCount / 2) return '很不错哦！';
+export function resultMessage(completed: number): string {
+  if (completed >= 20) return '完美！太棒了！';
+  if (completed >= 10) return '很不错哦！';
   return '再接再厉！';
+}
+
+/**
+ * Takes the next screen's words from the front of `deck`. When the deck runs dry the pool is
+ * reshuffled, skipping words already on this screen so a screen never shows a word twice.
+ */
+export function dealScreen(
+  pool: readonly EnglishWord[],
+  deck: readonly EnglishWord[],
+  size: number,
+): { screen: EnglishWord[]; deck: EnglishWord[] } {
+  const screen: EnglishWord[] = [];
+  let rest = [...deck];
+  const want = Math.min(size, pool.length);
+  while (screen.length < want) {
+    if (rest.length === 0) {
+      rest = shuffle(pool.filter((w) => !screen.some((s) => s.id === w.id)));
+    }
+    screen.push(rest.shift()!);
+  }
+  return { screen, deck: rest };
 }
 
 /**

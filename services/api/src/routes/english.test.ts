@@ -131,4 +131,42 @@ describe('english routes', () => {
     });
     expect(res.statusCode).toBe(400);
   });
+
+  it('deletes one word by id and 404s on an unknown id', async () => {
+    db.prepare("INSERT INTO english_words (id, word, meaning) VALUES ('en-del', 'delword', '删')").run();
+    const del = await app.inject({ method: 'DELETE', url: '/api/english/words/en-del' });
+    expect(del.statusCode).toBe(204);
+    expect(db.prepare("SELECT 1 FROM english_words WHERE id = 'en-del'").get()).toBeUndefined();
+    const again = await app.inject({ method: 'DELETE', url: '/api/english/words/en-del' });
+    expect(again.statusCode).toBe(404);
+  });
+
+  describe('POST /words/import', () => {
+    const importText = (text: string) =>
+      app.inject({ method: 'POST', url: '/api/english/words/import', payload: { text } });
+
+    it('adds new words, skips duplicates (case-insensitive, incl. within the paste), reports invalid lines', async () => {
+      const res = await importText(
+        'zebra 斑马\nHow Many 多少\nBALL 别的意思\nzebra 重复\n没有英文\n',
+      );
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ added: 2, duplicates: 2, invalid: ['没有英文'] });
+
+      const rows = db
+        .prepare("SELECT word, meaning FROM english_words WHERE word IN ('zebra','how many','ball')")
+        .all();
+      expect(rows).toEqual(
+        expect.arrayContaining([
+          { word: 'zebra', meaning: '斑马' },
+          { word: 'How Many', meaning: '多少' },
+          { word: 'ball', meaning: '球；舞会' },
+        ]),
+      );
+    });
+
+    it('rejects a missing text field', async () => {
+      const res = await app.inject({ method: 'POST', url: '/api/english/words/import', payload: {} });
+      expect(res.statusCode).toBe(400);
+    });
+  });
 });

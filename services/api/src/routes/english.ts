@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { nanoid } from 'nanoid';
 import { z } from 'zod';
-import type { EnglishWord } from '@syq/shared';
+import { parseWordList, type EnglishImportResult, type EnglishWord } from '@syq/shared';
 import { recordEnglishCorrect, recordEnglishMiss } from '../db/english-wrong-records.js';
 
 interface WordRow {
@@ -20,6 +20,8 @@ const NewWord = z.object({
   word: z.string().trim().min(1),
   meaning: z.string().trim().min(1),
 });
+
+const ImportBody = z.object({ text: z.string().max(100_000) });
 
 const Results = z.object({
   studentId: z.string(),
@@ -73,6 +75,29 @@ export async function registerEnglishRoutes(app: FastifyInstance): Promise<void>
     const id = nanoid(10);
     app.db.prepare('INSERT INTO english_words (id, word, meaning) VALUES (?, ?, ?)').run(id, word, meaning);
     return reply.code(201).send({ id, word, meaning } satisfies EnglishWord);
+  });
+
+  app.post('/words/import', async (req, reply) => {
+    const parsed = ImportBody.safeParse(req.body);
+    if (!parsed.success) return reply.badRequest('text is required');
+    const { words, invalid } = parseWordList(parsed.data.text);
+    // Existing words keep their meaning; the parent can't overwrite by re-pasting.
+    const insert = app.db.prepare(
+      'INSERT OR IGNORE INTO english_words (id, word, meaning) VALUES (?, ?, ?)',
+    );
+    let added = 0;
+    app.db.transaction(() => {
+      for (const w of words) added += insert.run(nanoid(10), w.word, w.meaning).changes;
+    })();
+    return { added, duplicates: words.length - added, invalid } satisfies EnglishImportResult;
+  });
+
+  // wrong_records reference a word by its text, not an FK, so existing misses are unaffected.
+  app.delete('/words/:id', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const { changes } = app.db.prepare('DELETE FROM english_words WHERE id = ?').run(id);
+    if (changes === 0) return reply.notFound('word not found');
+    return reply.code(204).send();
   });
 
   app.post('/results', async (req, reply) => {

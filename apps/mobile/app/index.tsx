@@ -30,7 +30,7 @@ export default function Home() {
 
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ title: `${student.name}的语文` }} />
+      <Stack.Screen options={{ title: `${student.name}的基地` }} />
       <Text style={styles.greeting}>你好，{student.name}！</Text>
       <Text style={styles.sub}>
         {gradeLabel(student.grade, student.term)} · {student.age} 岁

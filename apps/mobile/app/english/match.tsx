@@ -8,7 +8,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import * as Speech from 'expo-speech';
@@ -17,6 +16,7 @@ import type { EnglishWord } from '@syq/shared';
 import { api } from '../../lib/api';
 import {
   buildTiles,
+  dealScreen,
   resultMessage,
   shuffle,
   summarizeResults,
@@ -27,6 +27,9 @@ import { useStudentStore } from '../../store/student';
 type Phase = 'setup' | 'loading' | 'playing' | 'done';
 
 const ANIM_MS = 600;
+const HIGHLIGHT_MS = 200;
+const GAME_SECONDS = 60;
+const WORDS_PER_SCREEN = 8;
 const NATIVE = Platform.OS !== 'web';
 
 function formatTime(total: number): string {
@@ -41,12 +44,12 @@ export default function WordMatch() {
   const student = useStudentStore((s) => s.student);
 
   const [phase, setPhase] = useState<Phase>('setup');
-  const [minutes, setMinutes] = useState('2');
-  const [words, setWords] = useState<EnglishWord[]>([]);
   const [tiles, setTiles] = useState<MatchTile[]>([]);
   const [matchedIds, setMatchedIds] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<MatchTile | null>(null);
   const [shaking, setShaking] = useState<readonly string[]>([]);
+  // The pair currently being resolved; kept highlighted so the second tap gets the same feedback as the first.
+  const [pairIds, setPairIds] = useState<readonly string[]>([]);
   const [score, setScore] = useState(0);
   const [success, setSuccess] = useState(0);
   const [fail, setFail] = useState(0);
@@ -62,6 +65,9 @@ export default function WordMatch() {
   const matchedWordsRef = useRef(new Set<string>());
   const matchedCountRef = useRef(0);
   const submittedRef = useRef(true);
+  // Words are dealt from a shuffled deck so none repeats until the whole pool has been used.
+  const poolRef = useRef<EnglishWord[]>([]);
+  const deckRef = useRef<EnglishWord[]>([]);
 
   const setPhaseBoth = (p: Phase) => {
     phaseRef.current = p;
@@ -97,21 +103,29 @@ export default function WordMatch() {
     if (phase === 'playing' && remaining <= 0) finish();
   }, [phase, remaining, finish]);
 
-  const beginRound = (roundWords: EnglishWord[]) => {
-    missedRef.current = new Map();
-    matchedWordsRef.current = new Set();
+  const dealNextScreen = () => {
+    const { screen, deck } = dealScreen(poolRef.current, deckRef.current, WORDS_PER_SCREEN);
+    deckRef.current = deck;
     matchedCountRef.current = 0;
     lockedRef.current = false;
-    submittedRef.current = false;
-    setSaveError(null);
-    setTiles(buildTiles(roundWords));
+    setTiles(buildTiles(screen));
     setMatchedIds(new Set());
     setSelected(null);
     setShaking([]);
+    setPairIds([]);
+  };
+
+  const beginGame = () => {
+    missedRef.current = new Map();
+    matchedWordsRef.current = new Set();
+    deckRef.current = shuffle(poolRef.current);
+    submittedRef.current = false;
+    setSaveError(null);
     setScore(0);
     setSuccess(0);
     setFail(0);
-    setRemaining(Math.max(1, Math.floor(Number(minutes) || 2)) * 60);
+    setRemaining(GAME_SECONDS);
+    dealNextScreen();
     setPhaseBoth('playing');
   };
 
@@ -120,23 +134,20 @@ export default function WordMatch() {
     setMessage(null);
     setPhaseBoth('loading');
     try {
-      const loaded = await api.englishWords(student.id, reviewMode ? 'review' : 'all', 8);
+      const loaded = reviewMode
+        ? await api.englishWords(student.id, 'review', 50)
+        : await api.englishWordLibrary();
       if (loaded.length === 0) {
         setMessage(reviewMode ? '暂时没有错词，太棒了！' : '单词库是空的，先去添加单词吧');
         setPhaseBoth('setup');
         return;
       }
-      setWords(loaded);
-      beginRound(loaded);
+      poolRef.current = loaded;
+      beginGame();
     } catch (e) {
       setMessage(e instanceof Error ? e.message : String(e));
       setPhaseBoth('setup');
     }
-  };
-
-  const reset = () => {
-    flush();
-    beginRound(words);
   };
 
   const onTilePress = (tile: MatchTile) => {
@@ -157,14 +168,22 @@ export default function WordMatch() {
     if (selected.wordId === tile.wordId) {
       matchedWordsRef.current.add(tile.wordId);
       matchedCountRef.current += 2;
-      setMatchedIds((prev) => new Set([...prev, selected.id, tile.id]));
+      const pairIdList = [selected.id, tile.id];
       setScore((s) => s + 1);
       setSuccess((n) => n + 1);
+      setPairIds(pairIdList);
       setSelected(null);
+      // Let the second tile light up before both start vanishing, so it reads as "tapped".
       setTimeout(() => {
-        lockedRef.current = false;
-        if (matchedCountRef.current >= tiles.length) finish();
-      }, ANIM_MS);
+        if (phaseRef.current !== 'playing') return;
+        setMatchedIds((prev) => new Set([...prev, ...pairIdList]));
+        setPairIds([]);
+        setTimeout(() => {
+          if (phaseRef.current !== 'playing') return;
+          if (matchedCountRef.current >= tiles.length) dealNextScreen();
+          else lockedRef.current = false;
+        }, ANIM_MS);
+      }, HIGHLIGHT_MS);
       return;
     }
 
@@ -175,8 +194,10 @@ export default function WordMatch() {
     setScore((s) => Math.max(0, s - 1));
     setFail((n) => n + 1);
     setShaking(pair.map((t) => t.id));
+    setPairIds(pair.map((t) => t.id));
     setTimeout(() => {
       setShaking([]);
+      setPairIds([]);
       setSelected(null);
       lockedRef.current = false;
     }, ANIM_MS);
@@ -190,13 +211,7 @@ export default function WordMatch() {
 
       {phase === 'setup' || phase === 'loading' ? (
         <View style={styles.panel}>
-          <Text style={styles.label}>时间（分钟）</Text>
-          <TextInput
-            style={styles.timeInput}
-            keyboardType="number-pad"
-            value={minutes}
-            onChangeText={setMinutes}
-          />
+          <Text style={styles.label}>限时 1 分钟，看看能完成多少个单词！</Text>
           <GameButton label="开始游戏" onPress={() => void start()} disabled={phase === 'loading'} />
           {phase === 'loading' ? <ActivityIndicator /> : null}
           {message ? <Text style={styles.message}>{message}</Text> : null}
@@ -206,7 +221,7 @@ export default function WordMatch() {
           <View style={styles.status}>
             <Text style={styles.statusText}>倒计时 {playing ? formatTime(remaining) : '--:--'}</Text>
             <Text style={styles.statusText}>⭐ 得分 {score}</Text>
-            <Text style={styles.statusText}>成功 {success}</Text>
+            <Text style={styles.statusText}>已完成 {success} 词</Text>
             <Text style={styles.statusText}>失败 {fail}</Text>
           </View>
 
@@ -215,7 +230,7 @@ export default function WordMatch() {
               <TileView
                 key={t.id}
                 tile={t}
-                selected={selected?.id === t.id}
+                selected={selected?.id === t.id || pairIds.includes(t.id)}
                 matched={matchedIds.has(t.id)}
                 shaking={shaking.includes(t.id)}
                 onPress={() => onTilePress(t)}
@@ -224,8 +239,7 @@ export default function WordMatch() {
           </View>
 
           <View style={styles.actions}>
-            <GameButton label="完成" onPress={finish} disabled={!playing} />
-            <GameButton label="重置" onPress={reset} />
+            <GameButton label="结束" onPress={finish} disabled={!playing} />
             <GameButton
               label="打乱"
               onPress={() => setTiles((prev) => shuffle(prev))}
@@ -243,12 +257,12 @@ export default function WordMatch() {
         <View style={styles.backdrop}>
           <View style={styles.modal}>
             <Text style={styles.modalTitle}>游戏结束!</Text>
-            <Text style={styles.modalLine}>最终得分：{score}</Text>
-            <Text style={styles.modalLine}>成功配对：{success} 次</Text>
+            <Text style={styles.modalLine}>完成单词：{success} 个</Text>
             <Text style={styles.modalLine}>配对错误：{fail} 次</Text>
-            <Text style={styles.modalMessage}>{resultMessage(score, words.length)}</Text>
+            <Text style={styles.modalLine}>最终得分：{score}</Text>
+            <Text style={styles.modalMessage}>{resultMessage(success)}</Text>
             {saveError ? <Text style={styles.saveError}>成绩没能保存：{saveError}</Text> : null}
-            <GameButton label="再玩一次" onPress={reset} />
+            <GameButton label="再玩一次" onPress={beginGame} />
             <GameButton label="返回" onPress={() => setPhaseBoth('setup')} />
           </View>
         </View>
@@ -331,10 +345,11 @@ function TileView({
           styles.tile,
           wide && styles.tileWide,
           tile.lang === 'en' ? styles.tileEn : styles.tileCn,
-          selected && styles.tileSelected,
+          selected && !shaking && styles.tileSelected,
+          shaking && styles.tileWrong,
         ]}
       >
-        <Text style={[styles.tileText, selected && styles.tileTextSelected]}>{tile.text}</Text>
+        <Text style={[styles.tileText, selected && !shaking && styles.tileTextSelected]}>{tile.text}</Text>
       </Pressable>
     </Animated.View>
   );
@@ -352,17 +367,6 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   label: { color: '#fff', fontSize: 18, fontWeight: '700' },
-  timeInput: {
-    width: 80,
-    padding: 8,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.5)',
-    backgroundColor: 'rgba(0,0,0,0.2)',
-    color: '#fff',
-    fontSize: 20,
-    textAlign: 'center',
-  },
   message: { color: '#fff', fontSize: 16 },
   status: {
     flexDirection: 'row',
@@ -401,6 +405,7 @@ const styles = StyleSheet.create({
   tileEn: { backgroundColor: '#ffcc80' },
   tileCn: { backgroundColor: '#81d4fa' },
   tileSelected: { backgroundColor: '#ffa000', borderWidth: 3, borderColor: '#ffeb3b' },
+  tileWrong: { borderWidth: 3, borderColor: '#e53935' },
   tileText: { fontSize: 20, fontWeight: '700', color: '#333', textAlign: 'center' },
   tileTextSelected: { color: '#fff' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 },

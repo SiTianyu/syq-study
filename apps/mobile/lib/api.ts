@@ -18,6 +18,7 @@ import type {
   ProbeOutcome,
   StudentProfile,
   Subject,
+  EnglishImportResult,
   EnglishMatchResult,
   EnglishWord,
   ErrorType,
@@ -104,6 +105,12 @@ export const api = {
 
   addEnglishWord: (input: { word: string; meaning: string }): Promise<EnglishWord> =>
     request('/api/english/words', { method: 'POST', body: JSON.stringify(input) }),
+
+  deleteEnglishWord: (id: string): Promise<void> =>
+    request(`/api/english/words/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  importEnglishWords: (text: string): Promise<EnglishImportResult> =>
+    request('/api/english/words/import', { method: 'POST', body: JSON.stringify({ text }) }),
 
   submitEnglishResults: (studentId: string, results: EnglishMatchResult[]): Promise<void> =>
     request('/api/english/results', { method: 'POST', body: JSON.stringify({ studentId, results }) }),
