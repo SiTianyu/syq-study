@@ -37,6 +37,12 @@ export interface ChatCompletionOptions {
   temperature?: number;
   /** Send `response_format: { type: 'json_object' }`. Not all providers/models honor it. */
   jsonObject?: boolean;
+  maxCompletionTokens?: number;
+  /** Provider-specific request fields, e.g. the switch that turns deep thinking off. */
+  extraBody?: Record<string, unknown>;
+  /** Total HTTP attempts. Lower it where every attempt is worth real money. */
+  maxAttempts?: number;
+  timeoutMs?: number;
 }
 
 const MAX_RETRIES = 3;
@@ -52,15 +58,20 @@ export async function chatCompletion(opts: ChatCompletionOptions): Promise<strin
     model: opts.model,
     messages: opts.messages,
     temperature: opts.temperature ?? 0,
+    ...opts.extraBody,
   };
+  if (opts.maxCompletionTokens !== undefined) {
+    body.max_completion_tokens = opts.maxCompletionTokens;
+  }
   if (opts.jsonObject) {
     body.response_format = { type: 'json_object' };
   }
 
+  const maxAttempts = opts.maxAttempts ?? MAX_RETRIES;
   let lastErr: Error | null = null;
-  for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? TIMEOUT_MS);
     try {
       const res = await fetch(url, {
         method: 'POST',
@@ -80,7 +91,7 @@ export async function chatCompletion(opts: ChatCompletionOptions): Promise<strin
       return content;
     } catch (err) {
       lastErr = err instanceof Error ? err : new Error(String(err));
-      if (attempt < MAX_RETRIES - 1) {
+      if (attempt < maxAttempts - 1) {
         await sleep(500 * 2 ** attempt);
       }
     } finally {

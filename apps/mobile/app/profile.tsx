@@ -4,14 +4,8 @@ import { Stack } from 'expo-router';
 import type { MasteryLevel, ProfileNode, StudentProfile, Subject } from '@syq/shared';
 import { SubjectToggle } from '../components/SubjectToggle';
 import { api } from '../lib/api';
+import { LEVEL_COLOR } from '../lib/mastery-level';
 import { useStudentStore } from '../store/student';
-
-const LEVEL_COLOR: Record<MasteryLevel, string> = {
-  green: '#16a34a',
-  amber: '#f59e0b',
-  red: '#dc2626',
-  unassessed: '#d1d5db',
-};
 
 const LEVEL_LABEL: Record<MasteryLevel, string> = {
   green: '掌握',

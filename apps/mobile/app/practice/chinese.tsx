@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import type { Exercise, ExerciseType } from '@syq/shared';
 import { api } from '../../lib/api';
@@ -117,7 +117,7 @@ export default function Practice() {
   const expectedSet = new Set(correctAnswers);
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: '练习' }} />
       <Text style={styles.typeBadge}>{labelForType(exercise.type)}</Text>
       <Text style={styles.prompt}>{promptText(exercise)}</Text>
@@ -165,7 +165,7 @@ export default function Practice() {
           <Text style={styles.nextText}>{result === 'correct' ? '答对了！下一题' : '继续努力，下一题'}</Text>
         </Pressable>
       )}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -203,11 +203,11 @@ function labelForType(t: Exercise['type']): string {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+  screen: { flex: 1, backgroundColor: '#fff' },
+  content: {
+    flexGrow: 1,
     padding: 24,
     gap: 20,
-    backgroundColor: '#fff',
     width: '100%',
     maxWidth: 720,
     alignSelf: 'center',

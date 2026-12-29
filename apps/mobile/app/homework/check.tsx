@@ -3,9 +3,9 @@ import {
   ActivityIndicator,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
-  View,
 } from 'react-native';
 import { type Href, Stack, useRouter } from 'expo-router';
 import type { Subject } from '@syq/shared';
@@ -46,7 +46,7 @@ export default function HomeworkCheck() {
   };
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: '检查作业' }} />
       <SubjectToggle value={subject} onChange={setSubject} disabled={loading} />
       <Text style={styles.hint}>
@@ -65,12 +65,13 @@ export default function HomeworkCheck() {
       <Pressable onPress={() => router.back()} style={styles.back}>
         <Text>返回</Text>
       </Pressable>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, gap: 16, backgroundColor: '#fff' },
+  screen: { flex: 1, backgroundColor: '#fff' },
+  content: { padding: 24, gap: 16, width: '100%', maxWidth: 720, alignSelf: 'center' },
   hint: { fontSize: 16, color: '#444', lineHeight: 24 },
   error: { color: '#dc2626', fontSize: 14 },
   spinner: { marginVertical: 24 },

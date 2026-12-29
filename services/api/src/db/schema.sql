@@ -242,3 +242,85 @@ CREATE TABLE IF NOT EXISTS english_words (
   meaning    TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Printable thinking-question worksheets. Additive only.
+CREATE TABLE IF NOT EXISTS math_worksheets (
+  id         TEXT PRIMARY KEY,
+  student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  title      TEXT NOT NULL,
+  grade      INTEGER NOT NULL CHECK (grade IN (2, 3)),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS idx_math_worksheets_student ON math_worksheets (student_id, created_at);
+
+CREATE TABLE IF NOT EXISTS math_worksheet_items (
+  id                 TEXT PRIMARY KEY,
+  worksheet_id       TEXT NOT NULL REFERENCES math_worksheets(id) ON DELETE CASCADE,
+  seq                INTEGER NOT NULL,
+  knowledge_point_id TEXT NOT NULL REFERENCES knowledge_points(id),
+  origin             TEXT NOT NULL CHECK (origin IN ('template', 'llm')),
+  prompt             TEXT NOT NULL,
+  expected_answer    TEXT NOT NULL,
+  solution           TEXT NOT NULL,
+  difficulty         INTEGER NOT NULL CHECK (difficulty BETWEEN 1 AND 3),
+  needs_review       INTEGER NOT NULL DEFAULT 0 CHECK (needs_review IN (0, 1)),
+  outcome            TEXT CHECK (outcome IN ('correct', 'hinted', 'wrong', 'cannot')),
+  marked_at          TEXT,
+  wrong_record_id    TEXT REFERENCES wrong_records(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_math_worksheet_items_sheet ON math_worksheet_items (worksheet_id, seq);
+
+-- 速算训练营. Additive only. Progress and stars are computed from
+-- math_drill_answers; deliberately no assessment_records.
+CREATE TABLE IF NOT EXISTS math_drill_rounds (
+  id                TEXT PRIMARY KEY,
+  student_id        TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  level_id          TEXT NOT NULL,
+  mode              TEXT NOT NULL CHECK (mode IN ('level', 'review')),
+  counts_for_unlock INTEGER NOT NULL CHECK (counts_for_unlock IN (0, 1)),
+  questions         TEXT NOT NULL,
+  result            TEXT,
+  created_at        TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  submitted_at      TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_math_drill_rounds_student ON math_drill_rounds (student_id, submitted_at);
+
+CREATE TABLE IF NOT EXISTS math_drill_answers (
+  id              TEXT PRIMARY KEY,
+  round_id        TEXT NOT NULL REFERENCES math_drill_rounds(id) ON DELETE CASCADE,
+  student_id      TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  seq             INTEGER NOT NULL,
+  skill           TEXT NOT NULL,
+  form            TEXT NOT NULL,
+  level_id        TEXT NOT NULL,
+  fact_key        TEXT NOT NULL,
+  prompt          TEXT NOT NULL,
+  expected        INTEGER NOT NULL,
+  given           INTEGER,
+  correct         INTEGER NOT NULL CHECK (correct IN (0, 1)),
+  hint_used       INTEGER NOT NULL CHECK (hint_used IN (0, 1)),
+  duration_ms     INTEGER NOT NULL,
+  error_type      TEXT,
+  wrong_record_id TEXT REFERENCES wrong_records(id) ON DELETE SET NULL,
+  answered_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS idx_math_drill_answers_student ON math_drill_answers (student_id, answered_at);
+CREATE INDEX IF NOT EXISTS idx_math_drill_answers_fact ON math_drill_answers (student_id, fact_key);
+
+CREATE TABLE IF NOT EXISTS math_drill_reviews (
+  student_id     TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  fact_key       TEXT NOT NULL,
+  skill          TEXT NOT NULL,
+  form           TEXT NOT NULL,
+  level_id       TEXT NOT NULL,
+  stage          INTEGER NOT NULL DEFAULT 0 CHECK (stage >= 0),
+  next_review_at TEXT NOT NULL,
+  PRIMARY KEY (student_id, fact_key)
+);
+
+-- 「从第一关重新开始」: rounds listed here no longer count towards progress or answer history.
+-- Naming the rounds, not a reset time, leaves no tie to break within one millisecond.
+CREATE TABLE IF NOT EXISTS math_drill_retired_rounds (
+  round_id TEXT PRIMARY KEY REFERENCES math_drill_rounds(id) ON DELETE CASCADE,
+  reset_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);

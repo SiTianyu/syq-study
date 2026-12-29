@@ -2,6 +2,7 @@ import type { Subject } from '@syq/shared';
 import type { DB } from '../db/connection.js';
 
 const QUESTION_TYPE_LABEL: Record<string, string> = {
+  drill: '速算',
   'word-formation': '组词',
   'fill-blank': '填空',
   sentence: '造句',

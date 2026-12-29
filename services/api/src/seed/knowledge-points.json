@@ -664,10 +664,30 @@
     "subject": "math",
     "grade": 3,
     "term": null,
-    "name": "和差/和倍问题",
+    "name": "和差问题",
     "parentId": "math.g3.thinking",
-    "description": "已知两数的和与差（或和与倍数）求两数：大数=(和+差)÷2，小数=(和−差)÷2；和倍用线段图",
+    "description": "已知两数的和与差求两数：大数=(和+差)÷2，小数=(和−差)÷2",
     "sortIndex": 103
+  },
+  {
+    "id": "math.g3.thinking.sum-times",
+    "subject": "math",
+    "grade": 3,
+    "term": null,
+    "name": "和倍问题",
+    "parentId": "math.g3.thinking",
+    "description": "已知两数的和与倍数关系求两数：把小数看作1份，和÷(倍数+1)=1份",
+    "sortIndex": 104
+  },
+  {
+    "id": "math.g3.thinking.diff-times",
+    "subject": "math",
+    "grade": 3,
+    "term": null,
+    "name": "差倍问题",
+    "parentId": "math.g3.thinking",
+    "description": "已知两数的差与倍数关系求两数：把小数看作1份，差÷(倍数−1)=1份",
+    "sortIndex": 105
   },
   {
     "id": "math.g3.thinking.assume",
@@ -677,7 +697,7 @@
     "name": "假设法（鸡兔同笼）",
     "parentId": "math.g3.thinking",
     "description": "假设全是其中一种，算出总数差再除以每只的差，得到另一种的数量",
-    "sortIndex": 104
+    "sortIndex": 106
   },
   {
     "id": "math.g3.thinking.substitution",
@@ -687,7 +707,7 @@
     "name": "等量代换",
     "parentId": "math.g3.thinking",
     "description": "用一种物品换算成另一种，逐步代换求出每样物品的值",
-    "sortIndex": 105
+    "sortIndex": 107
   },
   {
     "id": "math.g3.thinking.period",
@@ -697,7 +717,7 @@
     "name": "周期问题",
     "parentId": "math.g3.thinking",
     "description": "找出循环的周期，用总数÷周期，看余数落在周期的哪一位",
-    "sortIndex": 106
+    "sortIndex": 108
   },
   {
     "id": "math.g3.thinking.logic",
@@ -707,6 +727,6 @@
     "name": "推理",
     "parentId": "math.g3.thinking",
     "description": "根据条件列表排除、推出结论，如真假话、比赛名次、对应关系",
-    "sortIndex": 107
+    "sortIndex": 109
   }
 ]

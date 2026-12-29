@@ -5,6 +5,7 @@ import { buildExtractQuestionsPrompt } from '../prompts/extract-questions.js';
 import { buildExtractWordListPrompt } from '../prompts/extract-word-list.js';
 import { buildGradeHomeworkPrompt } from '../prompts/grade-homework.js';
 import { buildSimilarPrompt } from '../prompts/similar.js';
+import { buildThinkingQuestionsPrompt, thinkingMaxTokens } from '../prompts/thinking-questions.js';
 import {
   chatCompletion,
   chatCompletionWithTools,
@@ -20,6 +21,7 @@ import {
   GradedHomeworkSchema,
   PinyinAnnotationsSchema,
   SimilarQuestionsSchema,
+  ThinkingQuestionsSchema,
   type AnnotatePinyinInput,
   type ExtractFromImageInput,
   type ExtractQuestionsInput,
@@ -30,6 +32,8 @@ import {
   type GradedHomework,
   type PinyinAnnotations,
   type SimilarQuestions,
+  type ThinkingQuestions,
+  type ThinkingQuestionsInput,
 } from '../types.js';
 
 // 阿里云百炼 / DashScope, OpenAI-compatible mode. Fallback for networks that
@@ -205,6 +209,27 @@ export class QwenProvider implements LlmProvider {
     } catch {
       return await run();
     }
+  }
+
+  // No run() retry: the caller makes at most one follow-up call, so a second retry layer
+  // here would only multiply the bill.
+  async generateThinkingQuestions(input: ThinkingQuestionsInput): Promise<ThinkingQuestions> {
+    const { system, user } = buildThinkingQuestionsPrompt(input);
+    const raw = await chatCompletion({
+      baseUrl: config.QWEN_BASE_URL,
+      apiKey: this.apiKey,
+      model: config.QWEN_TEXT_MODEL || config.QWEN_MODEL,
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: user },
+      ],
+      temperature: 0.8,
+      extraBody: { enable_thinking: false },
+      maxCompletionTokens: thinkingMaxTokens(input),
+      maxAttempts: 2,
+      timeoutMs: 120_000,
+    });
+    return ThinkingQuestionsSchema.parse(JSON.parse(stripJsonFence(raw)) as unknown);
   }
 
   async runAgentTurn(input: { messages: ChatMessage[]; tools: ToolSpec[] }): Promise<ToolCompletion> {

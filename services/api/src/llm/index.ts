@@ -21,6 +21,8 @@ import type {
   GradedHomework,
   PinyinAnnotations,
   SimilarQuestions,
+  ThinkingQuestions,
+  ThinkingQuestionsInput,
 } from './types.js';
 
 export interface LlmProvider {
@@ -30,6 +32,11 @@ export interface LlmProvider {
   gradeHomework(input: GradeHomeworkInput): Promise<GradedHomework>;
   /** Phase 3.5: printed-question photo → per-question prompt + reference answer. */
   extractQuestions(input: ExtractQuestionsInput): Promise<ExtractedQuestions>;
+  /**
+   * New 思维题 for a whole worksheet in one call. No cache wrapper: a hit would hand
+   * out the same questions again.
+   */
+  generateThinkingQuestions(input: ThinkingQuestionsInput): Promise<ThinkingQuestions>;
   /**
    * Seed tooling: 生字 + 组词 → pinyin. Text-only, called offline by
    * `seed/build-grade2.ts`; no cache wrapper because it never serves a request.

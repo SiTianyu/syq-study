@@ -16,7 +16,7 @@ import type {
   VariantExercise,
   VariantOutcome,
 } from '@syq/shared';
-import { candidateKnowledgePoints, getKnowledgePoint } from '../agent/candidates.js';
+import { candidatesForWrongRecord, getKnowledgePoint } from '../agent/candidates.js';
 import { runDiagnosis } from '../agent/loop.js';
 import {
   appendStep,
@@ -240,13 +240,14 @@ export async function registerDiagnosisRoutes(
   app.get('/:id/candidates', async (req, reply): Promise<KnowledgePoint[]> => {
     const session = findSession((req.params as { id: string }).id);
     if (!session) return reply.notFound('diagnosis not found');
-    const wrong = db.prepare('SELECT subject FROM wrong_records WHERE id = ?').get(session.wrong_record_id) as {
+    const wrong = db.prepare('SELECT id, subject FROM wrong_records WHERE id = ?').get(session.wrong_record_id) as {
+      id: string;
       subject: Subject;
     };
     const student = db.prepare('SELECT grade FROM students WHERE id = ?').get(session.student_id) as {
       grade: number;
     };
-    return candidateKnowledgePoints(db, wrong.subject, student.grade);
+    return candidatesForWrongRecord(db, wrong, student.grade);
   });
 
   app.post('/:id/probes', async (req, reply) => {
@@ -329,7 +330,7 @@ export async function registerDiagnosisRoutes(
     };
 
     if (knowledgePointId !== undefined) {
-      const ok = candidateKnowledgePoints(db, wrong.subject, student.grade).some(
+      const ok = candidatesForWrongRecord(db, wrong, student.grade).some(
         (c) => c.id === knowledgePointId,
       );
       if (!ok) return reply.badRequest('knowledgePointId is not a candidate for this question');

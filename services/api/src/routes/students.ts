@@ -10,6 +10,8 @@ const StudentInput = z.object({
   term: z.enum(['first', 'second']),
 });
 
+const FIXED_STUDENT = { name: '司越齐', age: 7, grade: 1, term: 'first' } as const;
+
 interface StudentRow {
   id: string;
   name: string;
@@ -31,9 +33,19 @@ const toStudent = (r: StudentRow): Student => ({
 });
 
 export async function registerStudentRoutes(app: FastifyInstance): Promise<void> {
-  app.get('/', async () => {
-    const rows = app.db.prepare('SELECT * FROM students ORDER BY created_at').all() as StudentRow[];
-    return rows.map(toStudent);
+  // The app is single-student for now. Returning the one fixed student (and
+  // creating it on first call) replaces client-side onboarding, which is what
+  // produced duplicate students across devices/browsers.
+  app.get('/current', async () => {
+    const existing = app.db
+      .prepare('SELECT * FROM students WHERE name = ? ORDER BY created_at LIMIT 1')
+      .get(FIXED_STUDENT.name) as StudentRow | undefined;
+    if (existing) return toStudent(existing);
+    const id = nanoid(12);
+    app.db
+      .prepare('INSERT INTO students (id, name, age, grade, term) VALUES (?, ?, ?, ?, ?)')
+      .run(id, FIXED_STUDENT.name, FIXED_STUDENT.age, FIXED_STUDENT.grade, FIXED_STUDENT.term);
+    return toStudent(app.db.prepare('SELECT * FROM students WHERE id = ?').get(id) as StudentRow);
   });
 
   app.get<{ Params: { id: string } }>('/:id', async (req, reply) => {
@@ -42,18 +54,6 @@ export async function registerStudentRoutes(app: FastifyInstance): Promise<void>
       | undefined;
     if (!row) return reply.notFound();
     return toStudent(row);
-  });
-
-  app.post('/', async (req, reply) => {
-    const input = StudentInput.parse(req.body);
-    const id = nanoid(12);
-    app.db
-      .prepare(
-        `INSERT INTO students (id, name, age, grade, term) VALUES (?, ?, ?, ?, ?)`,
-      )
-      .run(id, input.name, input.age, input.grade, input.term);
-    const row = app.db.prepare('SELECT * FROM students WHERE id = ?').get(id) as StudentRow;
-    return reply.code(201).send(toStudent(row));
   });
 
   app.patch<{ Params: { id: string } }>('/:id', async (req, reply) => {

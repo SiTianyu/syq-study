@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { ErrorType } from '@syq/shared';
 import { appendAssessment } from '../../db/assessments.js';
-import { candidateKnowledgePoints } from '../candidates.js';
+import { candidatesForWrongRecord } from '../candidates.js';
 import type { AgentTool } from '../types.js';
 
 export const ERROR_TYPES = [
@@ -35,7 +35,7 @@ export const recordDiagnosis: AgentTool<z.infer<typeof Args>> = {
   run(ctx, args) {
     const { db, wrongRecord: w, student, session } = ctx;
 
-    const candidates = candidateKnowledgePoints(db, w.subject, student.grade);
+    const candidates = candidatesForWrongRecord(db, w, student.grade);
     if (!candidates.some((c) => c.id === args.knowledgePointId)) {
       return {
         type: 'error',

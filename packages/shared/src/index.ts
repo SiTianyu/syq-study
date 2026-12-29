@@ -10,3 +10,5 @@ export * from './learning.js';
 export * from './diagnosis.js';
 export * from './english.js';
 export * from './parse-word-list.js';
+export * from './math-worksheet.js';
+export * from './math-drill.js';

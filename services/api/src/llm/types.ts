@@ -143,4 +143,51 @@ export interface GenerateSimilarInput {
   term: Term;
 }
 
+export const ThinkingQuestionSchema = z.object({
+  /** 1-based index into the requests; 0 when the model left it out. */
+  request: z.coerce.number().int().catch(0),
+  prompt: z.string().trim().min(1),
+  expectedAnswer: z
+    .union([z.string(), z.number()])
+    .transform((v) => String(v).trim())
+    .refine((v) => v.length > 0),
+  solution: z.string().trim().min(1),
+  equation: EquationSchema,
+});
+
+export type ThinkingQuestion = z.infer<typeof ThinkingQuestionSchema>;
+
+// One malformed item must not throw away the rest of a batch already paid for.
+export const ThinkingQuestionsSchema = z.object({
+  questions: z
+    .array(z.unknown())
+    .transform((items) =>
+      items.flatMap((item) => {
+        const parsed = ThinkingQuestionSchema.safeParse(item);
+        return parsed.success ? [parsed.data] : [];
+      }),
+    )
+    .refine((items) => items.length > 0, '没有一道题的格式正确'),
+});
+
+export type ThinkingQuestions = z.infer<typeof ThinkingQuestionsSchema>;
+
+export interface ThinkingRequest {
+  topic: { name: string; description: string };
+  difficulty: 1 | 2 | 3;
+  count: number;
+  /** Largest number the question may mention. */
+  maxNumber: number;
+  /** Why earlier attempts at this request were thrown away. */
+  rejected?: string[];
+  /** A question being replaced, so the model does not write it again. */
+  avoid?: string;
+}
+
+/** Deliberately nothing about the child: grade and topics are all the model needs. */
+export interface ThinkingQuestionsInput {
+  grade: number;
+  requests: ThinkingRequest[];
+}
+
 export type { Bbox, HomeworkQuestionType };

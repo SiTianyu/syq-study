@@ -2,10 +2,10 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
-  View,
 } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { api, ApiError } from '../../lib/api';
@@ -64,7 +64,7 @@ export default function LibraryAdd() {
   };
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: '手动添加' }} />
       <Text style={styles.hint}>LLM 识别不准时，可在这里手工录入单个生字</Text>
 
@@ -98,12 +98,13 @@ export default function LibraryAdd() {
       <Pressable style={styles.link} onPress={() => router.back()}>
         <Text style={styles.linkText}>← 返回导入</Text>
       </Pressable>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, gap: 10, backgroundColor: '#fff', maxWidth: 720, alignSelf: 'center', width: '100%' },
+  screen: { flex: 1, backgroundColor: '#fff' },
+  content: { padding: 24, gap: 10, maxWidth: 720, alignSelf: 'center', width: '100%' },
   hint: { fontSize: 14, color: '#6b7280', marginBottom: 8 },
   label: { fontSize: 15, color: '#444', marginTop: 8 },
   input: {

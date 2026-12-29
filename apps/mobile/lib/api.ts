@@ -3,7 +3,15 @@ import type {
   AttemptInput,
   Char,
   CreateDiagnosisResponse,
+  CreateMathWorksheetInput,
+  CreateMathWorksheetResult,
   DiagnosisDetail,
+  DrillAnswer,
+  DrillLesson,
+  DrillProgress,
+  DrillRound,
+  DrillRoundMode,
+  DrillRoundResult,
   Exercise,
   ExtractedQuestion,
   ExtractQuestionsResult,
@@ -13,6 +21,13 @@ import type {
   ImportConfirmResult,
   ImportPreview,
   KnowledgePoint,
+  MathGrade,
+  MathMark,
+  MathTopic,
+  MathWorksheet,
+  MathWorksheetItem,
+  MathWorksheetSummary,
+  ReplaceMathItemResult,
   Student,
   StudentInput,
   ProbeOutcome,
@@ -70,10 +85,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 export const api = {
   health: (): Promise<{ ok: boolean }> => request('/health'),
 
-  createStudent: (input: StudentInput): Promise<Student> =>
-    request('/api/students', { method: 'POST', body: JSON.stringify(input) }),
-
-  listStudents: (): Promise<Student[]> => request('/api/students'),
+  currentStudent: (): Promise<Student> => request('/api/students/current'),
 
   getStudent: (id: string): Promise<Student> => request(`/api/students/${id}`),
 
@@ -295,6 +307,77 @@ export const api = {
     request(`/api/diagnoses/${encodeURIComponent(id)}/variants/${encodeURIComponent(variantId)}`, {
       method: 'POST',
       body: JSON.stringify({ outcome }),
+    }),
+
+  // Math thinking-question worksheets.
+  mathTopics: (grade: MathGrade): Promise<MathTopic[]> =>
+    request(`/api/math/topics?grade=${grade}`),
+
+  createMathWorksheet: (input: CreateMathWorksheetInput): Promise<CreateMathWorksheetResult> =>
+    request('/api/math/worksheets', { method: 'POST', body: JSON.stringify(input) }),
+
+  mathBankItems: (studentId: string): Promise<MathWorksheetItem[]> =>
+    request(`/api/math/items?studentId=${encodeURIComponent(studentId)}`),
+
+  mathWorksheets: (studentId: string): Promise<MathWorksheetSummary[]> =>
+    request(`/api/math/worksheets?studentId=${encodeURIComponent(studentId)}`),
+
+  mathWorksheet: (id: string): Promise<MathWorksheet> =>
+    request(`/api/math/worksheets/${encodeURIComponent(id)}`),
+
+  deleteMathWorksheet: (id: string): Promise<void> =>
+    request(`/api/math/worksheets/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  replaceMathItem: (worksheetId: string, itemId: string): Promise<ReplaceMathItemResult> =>
+    request(
+      `/api/math/worksheets/${encodeURIComponent(worksheetId)}/items/${encodeURIComponent(itemId)}/replace`,
+      { method: 'POST' },
+    ),
+
+  approveMathItem: (worksheetId: string, itemId: string): Promise<MathWorksheet> =>
+    request(
+      `/api/math/worksheets/${encodeURIComponent(worksheetId)}/items/${encodeURIComponent(itemId)}/approve`,
+      { method: 'POST' },
+    ),
+
+  deleteMathItem: (worksheetId: string, itemId: string): Promise<MathWorksheet> =>
+    request(
+      `/api/math/worksheets/${encodeURIComponent(worksheetId)}/items/${encodeURIComponent(itemId)}`,
+      { method: 'DELETE' },
+    ),
+
+  markMathWorksheet: (id: string, marks: MathMark[]): Promise<MathWorksheet> =>
+    request(`/api/math/worksheets/${encodeURIComponent(id)}/marks`, {
+      method: 'POST',
+      body: JSON.stringify({ marks }),
+    }),
+
+  mathPrintUrl: async (id: string, part: 'questions' | 'answers'): Promise<string | null> => {
+    const base = await getApiUrl();
+    if (!base) return null;
+    return `${base.replace(/\/$/, '')}/api/math/worksheets/${encodeURIComponent(id)}/print?part=${part}`;
+  },
+
+  drillProgress: (studentId: string): Promise<DrillProgress> =>
+    request(`/api/math/drill/progress?studentId=${encodeURIComponent(studentId)}`),
+
+  resetDrill: (studentId: string): Promise<DrillProgress> =>
+    request('/api/math/drill/reset', { method: 'POST', body: JSON.stringify({ studentId }) }),
+
+  drillLesson: (levelId: string): Promise<DrillLesson> =>
+    request(`/api/math/drill/levels/${encodeURIComponent(levelId)}/lesson`),
+
+  createDrillRound: (input: {
+    studentId: string;
+    mode: DrillRoundMode;
+    levelId?: string;
+  }): Promise<DrillRound> =>
+    request('/api/math/drill/rounds', { method: 'POST', body: JSON.stringify(input) }),
+
+  submitDrillRound: (id: string, answers: DrillAnswer[]): Promise<DrillRoundResult> =>
+    request(`/api/math/drill/rounds/${encodeURIComponent(id)}/submit`, {
+      method: 'POST',
+      body: JSON.stringify({ answers }),
     }),
 
   imageUrl: async (id: string): Promise<string | null> => {

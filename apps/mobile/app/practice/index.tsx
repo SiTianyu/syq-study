@@ -17,10 +17,12 @@ export default function PracticeSubject() {
           <Text style={styles.sub}>单词消消乐 · 单词库</Text>
         </Pressable>
       </Link>
-      <View style={[styles.card, styles.disabled]} accessibilityState={{ disabled: true }}>
-        <Text style={styles.title}>数学</Text>
-        <Text style={styles.sub}>敬请期待</Text>
-      </View>
+      <Link href={'/math' as Href} asChild>
+        <Pressable style={styles.card}>
+          <Text style={styles.title}>数学</Text>
+          <Text style={styles.sub}>速算训练营 · 思维题</Text>
+        </Pressable>
+      </Link>
     </View>
   );
 }
@@ -28,7 +30,6 @@ export default function PracticeSubject() {
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 24, gap: 16, backgroundColor: '#fff' },
   card: { padding: 24, borderRadius: 16, backgroundColor: '#fde68a' },
-  disabled: { backgroundColor: '#e5e7eb', opacity: 0.6 },
   title: { fontSize: 22, fontWeight: '600' },
   sub: { fontSize: 14, color: '#555', marginTop: 4 },
 });

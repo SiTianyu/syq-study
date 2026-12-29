@@ -23,6 +23,9 @@ import { registerLlmRoutes } from './routes/llm.js';
 import { registerProfileRoutes } from './routes/profile.js';
 import { registerQuestionRoutes } from './routes/questions.js';
 import { registerEnglishRoutes } from './routes/english.js';
+import { registerMathWorksheetRoutes } from './routes/math-worksheets.js';
+import { registerMathDrillRoutes } from './routes/math-drills.js';
+import type { LlmProvider } from './llm/index.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -34,6 +37,8 @@ export interface BuildOptions {
   db?: DB;
   /** Diagnosis-loop LLM; tests inject a scripted fake. Defaults to the env-selected provider. */
   provider?: AgentProvider;
+  /** Worksheet question writer; same seam for the same reason. */
+  thinkingProvider?: Pick<LlmProvider, 'generateThinkingQuestions'>;
 }
 
 export async function buildServer(options: BuildOptions = {}): Promise<FastifyInstance> {
@@ -71,6 +76,11 @@ export async function buildServer(options: BuildOptions = {}): Promise<FastifyIn
   await app.register(registerHomeworkReviewRoutes, { prefix: '/api/homework-reviews' });
   await app.register(registerQuestionRoutes, { prefix: '/api/questions' });
   await app.register(registerEnglishRoutes, { prefix: '/api/english' });
+  await app.register(registerMathWorksheetRoutes, {
+    prefix: '/api/math',
+    ...(options.thinkingProvider ? { provider: options.thinkingProvider } : {}),
+  });
+  await app.register(registerMathDrillRoutes, { prefix: '/api/math/drill' });
   await app.register(registerImageRoutes, { prefix: '/api/images' });
   await app.register(registerImportRoutes, { prefix: '/api/import' });
   await app.register(registerLlmRoutes, { prefix: '/api/llm' });

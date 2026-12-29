@@ -42,3 +42,24 @@ export function candidateKnowledgePoints(db: DB, subject: Subject, grade: number
     .all(subject, grade) as KpRow[];
   return rows.map(toKnowledgePoint);
 }
+
+/**
+ * Candidates for diagnosing one wrong record. The question's own grade (from the
+ * rule assessment written when it was recorded) beats the student's: a grade-2
+ * child can miss a grade-3 question.
+ */
+export function candidatesForWrongRecord(
+  db: DB,
+  wrongRecord: { id: string; subject: Subject },
+  studentGrade: number,
+): KnowledgePoint[] {
+  const rule = db
+    .prepare(
+      `SELECT kp.grade FROM assessment_records a
+       JOIN knowledge_points kp ON kp.id = a.knowledge_point_id
+       WHERE a.wrong_record_id = ? AND a.diagnosed_by = 'rule' AND kp.grade IS NOT NULL
+       ORDER BY a.created_at, a.rowid LIMIT 1`,
+    )
+    .get(wrongRecord.id) as { grade: number } | undefined;
+  return candidateKnowledgePoints(db, wrongRecord.subject, rule?.grade ?? studentGrade);
+}

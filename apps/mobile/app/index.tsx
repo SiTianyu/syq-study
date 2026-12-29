@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { type Href, Link, Redirect, Stack } from 'expo-router';
 import { useStudentStore } from '../store/student';
 import { getApiUrl } from '../lib/storage';
@@ -26,10 +26,10 @@ export default function Home() {
   }
 
   if (apiUrl === null) return <Redirect href="/settings" />;
-  if (!student) return <Redirect href="/onboarding" />;
+  if (!student) return <Redirect href="/settings" />;
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: `${student.name}的基地` }} />
       <Text style={styles.greeting}>你好，{student.name}！</Text>
       <Text style={styles.sub}>
@@ -83,12 +83,13 @@ export default function Home() {
           <Text style={styles.cardTitle}>设置</Text>
         </Pressable>
       </Link>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, gap: 16, backgroundColor: '#fff' },
+  screen: { flex: 1, backgroundColor: '#fff' },
+  content: { padding: 24, gap: 16, width: '100%', maxWidth: 720, alignSelf: 'center' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   greeting: { fontSize: 32, fontWeight: '700' },
   sub: { fontSize: 18, color: '#666', marginBottom: 8 },

@@ -13,10 +13,9 @@ type Status =
 
 export default function Settings() {
   const router = useRouter();
-  const { student, clear, load } = useStudentStore();
+  const { student, load } = useStudentStore();
   const [url, setUrl] = useState('http://localhost:3000');
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
-  const [confirmingReset, setConfirmingReset] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -48,12 +47,6 @@ export default function Settings() {
         message: `连接失败：${err instanceof Error ? err.message : String(err)}`,
       });
     }
-  };
-
-  const reset = async (): Promise<void> => {
-    await clear();
-    setConfirmingReset(false);
-    router.replace('/onboarding');
   };
 
   return (
@@ -96,29 +89,6 @@ export default function Settings() {
           <Text style={styles.studentLine}>
             {student.name} · {student.age} 岁 · {student.grade} 年级
           </Text>
-          {!confirmingReset ? (
-            <Pressable style={[styles.button, styles.danger]} onPress={() => setConfirmingReset(true)}>
-              <Text style={styles.buttonText}>切换学生</Text>
-            </Pressable>
-          ) : (
-            <View style={styles.confirmRow}>
-              <Pressable
-                style={[styles.button, styles.confirmBtn, styles.cancelBtn]}
-                onPress={() => setConfirmingReset(false)}
-              >
-                <Text style={styles.buttonText}>取消</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.button, styles.confirmBtn, styles.danger]}
-                onPress={() => void reset()}
-              >
-                <Text style={styles.buttonText}>确认清除</Text>
-              </Pressable>
-            </View>
-          )}
-          {confirmingReset && (
-            <Text style={styles.note}>只清本地引用，后端数据不会删</Text>
-          )}
         </View>
       )}
     </View>
@@ -143,14 +113,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   buttonDisabled: { opacity: 0.6 },
-  danger: { backgroundColor: '#ef4444' },
-  cancelBtn: { backgroundColor: '#9ca3af' },
-  confirmRow: { flexDirection: 'row', gap: 10 },
-  confirmBtn: { flex: 1 },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
   studentLine: { fontSize: 18 },
   statusOk: { color: '#047857', fontSize: 14 },
   statusErr: { color: '#b91c1c', fontSize: 14 },
-  note: { color: '#666', fontSize: 13 },
   hint: { color: '#6b7280', fontSize: 13, lineHeight: 18 },
 });

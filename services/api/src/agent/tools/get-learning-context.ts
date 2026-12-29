@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { candidateKnowledgePoints } from '../candidates.js';
+import { candidatesForWrongRecord } from '../candidates.js';
 import type { AgentTool } from '../types.js';
 
 interface MasteryRow {
@@ -26,7 +26,7 @@ export const getLearningContext: AgentTool<z.infer<typeof Args>> = {
   parameters: Args,
   run(ctx) {
     const { db, wrongRecord: w, student, session } = ctx;
-    const candidates = candidateKnowledgePoints(db, w.subject, student.grade).map((kp) => {
+    const candidates = candidatesForWrongRecord(db, w, student.grade).map((kp) => {
       const mastery = db
         .prepare(
           'SELECT mastery_score, confidence, evidence_count FROM mastery_records WHERE student_id = ? AND knowledge_point_id = ?',
